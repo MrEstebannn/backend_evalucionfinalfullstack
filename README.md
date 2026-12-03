@@ -1,45 +1,52 @@
-# Hype Academic · Backend
+# Hype Academic · Backend de la evaluación final
 
-API REST de la tienda de danza. Incluye catálogo, usuarios, órdenes, control de inventario y autenticación con Spring Security.
+La tienda y el servicio de identidad se ejecutan en dos procesos Spring Boot con el mismo JAR y perfiles distintos. Cada perfil registra sus propios controladores, repositorios y entidades. Un Gateway HTTP en Node publica el contrato que consume React.
 
-## Ejecutar en Windows
+## Inicio local en Windows
 
-Desde esta carpeta, con un JDK 21 o superior:
+Con Node.js 22 o superior y un JDK 21 o superior, abre la terminal de VS Code en este repositorio y ejecuta:
 
-```powershell
+~~~
 .\iniciar.ps1
-```
+~~~
 
-El script también reconoce el JDK incluido con Android Studio. En la primera ejecución crea dos claves aleatorias en `data/cuentas-locales.json`. Los correos iniciales son `admin@duocuc.cl` y `vendedor@duocuc.cl`. Las variables `HYPE_ADMIN_PASSWORD` y `HYPE_SELLER_PASSWORD` permiten elegir sus claves antes del primer arranque. El registro de la tienda crea cuentas de cliente.
+El lanzador reconoce el JDK de Android Studio, compila con Maven Wrapper y espera a que ambos servicios respondan antes de iniciar el Gateway. Mantén abierta la terminal. Ctrl+C detiene los procesos. Abre el [frontend](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack) en una segunda terminal.
 
-El servidor escucha en `http://127.0.0.1:8080`. Abre [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) para probar los endpoints de `/api/v1`. Ejecuta `POST /api/v1/auth/login` y copia `accessToken` al botón **Authorize** para realizar operaciones con el rol de esa cuenta.
+| Componente | Dirección local | Responsabilidad |
+| --- | --- | --- |
+| Gateway | http://127.0.0.1:8080/api/v1 | Entradas públicas del frontend |
+| Identidad | http://127.0.0.1:8081/swagger-ui/index.html | Cuentas, login, renovación y revocación |
+| Tienda | http://127.0.0.1:8082/swagger-ui/index.html | Catálogo, inventario y órdenes |
 
-## Base de datos
+Los dos contratos OpenAPI están en /v3/api-docs de cada servicio. En Swagger de identidad utiliza POST /api/v1/auth/login. Con el accessToken puedes usar **Authorize** en la documentación de cualquiera de los dos servicios. La renovación de la cookie se demuestra desde React por el alias público.
 
-Esta copia admite MySQL mediante `DB_URL`, `DB_USER` y `DB_PASSWORD`. En el equipo de desarrollo, el lanzador reconoce los ajustes privados de la instancia MySQL local en `data/mysql-local.json`. Un clon nuevo sin configuración utiliza H2 persistente en `data/`.
+## Datos y credenciales
 
-Para iniciar MySQL 8.4 en otro equipo con Docker Compose:
+Por defecto se crean dos bases H2 persistentes en data/. El catálogo se inicializa una vez. El lanzador local guarda allí las claves iniciales del administrador y del vendedor. Usa admin@duocuc.cl o vendedor@duocuc.cl según el rol. El registro público crea una cuenta Cliente. Los archivos de data/ quedan excluidos de Git.
 
-```powershell
-$env:DB_PASSWORD = [Guid]::NewGuid().ToString('N')
-docker compose up -d --wait
-$env:DB_URL = 'jdbc:mysql://127.0.0.1:3307/hype?allowPublicKeyRetrieval=true&sslMode=PREFERRED'
-$env:DB_USER = 'hype'
-.\iniciar.ps1
-```
+Para MySQL, compose.yaml inicia un servidor local en 3307 con la variable DB_PASSWORD. Define DB_USER y las URLs JDBC con IDENTIDAD_DB_URL y TIENDA_DB_URL si usas dos esquemas existentes. DB_URL permite reutilizar un esquema MySQL compartido de la evaluación 3. El lanzador también reconoce el archivo local data/mysql-local.json de esa instalación. La verificación documentada de esta versión usa H2.
 
-Guarda la contraseña de MySQL de la primera ejecución para reutilizarla con ese volumen. Para usar un servidor MySQL existente, crea la base y configura las mismas variables con sus datos de conexión. Los datos de la aplicación se inicializan al primer arranque.
+## Contrato del Gateway
+
+| Alias bajo /api/v1 | Servicio | Recurso interno |
+| --- | --- | --- |
+| sesion | Identidad | auth |
+| cuentas | Identidad | usuarios |
+| articulos | Tienda | productos |
+| familias | Tienda | categorias |
+| ventas | Tienda | ordenes |
+
+Las llamadas de tienda con Bearer se validan con el perfil vigente en identidad. El comprador queda registrado como una copia de sus datos en la boleta. La cookie HttpOnly tiene el path /api/v1/sesion. En HTTPS configura COOKIE_SECURE=true.
 
 ## Pruebas
 
-```powershell
+~~~
 .\mvnw.cmd test
-```
+node --test gateway/gateway.test.mjs
+~~~
 
-Las pruebas usan una base H2 en memoria, independiente de la tienda. Cubren las operaciones REST, roles, renovación y revocación de sesión, precios, reintentos y reversión del descuento de stock cuando se rechaza una compra.
+Las pruebas Maven usan el perfil integrado con H2 en memoria. Las del Gateway prueban transporte HTTP con servicios controlados. La suite Playwright del frontend verifica los procesos reales a través del navegador.
 
-## Sesión y compra
+## Trabajo compartido
 
-El JWT de acceso dura cinco minutos. Una cookie HttpOnly de renovación rota con cada uso y la sesión dura hasta ocho horas. El frontend y la API comparten origen mediante el proxy de Vite. En un despliegue HTTPS configura `COOKIE_SECURE=true` y sirve `/api` en el mismo origen que la web.
-
-La compra admite clientes registrados e invitados. El servidor calcula precios, descuentos y envío, guarda la boleta y descuenta stock dentro de una transacción. La tarjeta se simula en el frontend.
+Esteban mantiene la integración y el documento de APIs e Integración. El ERS está en el frontend. Matías trabaja en la lógica de ventas y la documentación de APIs. El contrato reservado para su devolución es POST /api/v1/ventas/{id}/devoluciones. Recibe solicitud (UUID para reintentos), linea (posición desde cero en la boleta original) y cantidad. La respuesta acordada para el frontend es la boleta actualizada. La implementación de esa operación y sus reglas de negocio corresponde a la siguiente integración del equipo.
