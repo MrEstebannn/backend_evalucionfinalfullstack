@@ -15,6 +15,7 @@ class Sesion {
     @Column(unique=true, length=64) public String huella;
     public Instant vence;
 }
+@org.springframework.context.annotation.Profile({"identidad", "integrado"})
 interface Sesiones extends JpaRepository<Sesion,String> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Sesion s where s.huella = :huella")

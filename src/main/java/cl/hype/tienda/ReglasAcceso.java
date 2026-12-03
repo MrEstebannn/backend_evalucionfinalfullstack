@@ -1,0 +1,23 @@
+package cl.hype.tienda;
+
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+
+final class ReglasAcceso {
+    private ReglasAcceso() {}
+
+    static HttpSecurity aplicar(HttpSecurity http) throws Exception {
+        String api = "/api/v1";
+        return http.csrf(c -> c.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(r -> r
+                .requestMatchers("/error", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                .requestMatchers(HttpMethod.POST, api+"/auth/login", api+"/auth/registro", api+"/auth/renovar", api+"/auth/salir").permitAll()
+                .requestMatchers(HttpMethod.GET, api+"/auth/me").authenticated()
+                .requestMatchers(HttpMethod.GET, api+"/productos/**", api+"/categorias/**").permitAll()
+                .requestMatchers(HttpMethod.GET, api+"/ordenes/**").hasAnyRole("Administrador","Vendedor")
+                .requestMatchers(HttpMethod.POST, api+"/ordenes").access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager("isAnonymous() or hasAnyRole('Cliente','Administrador')"))
+                .requestMatchers(api+"/**").hasRole("Administrador").anyRequest().denyAll());
+    }
+}

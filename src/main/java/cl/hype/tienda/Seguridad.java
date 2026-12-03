@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrinci
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 @Configuration
+@Profile({"identidad", "integrado"})
 class Seguridad {
     @Bean PasswordEncoder passwords() { return new BCryptPasswordEncoder(); }
     @Bean SecretKey claveJwt() throws Exception {
@@ -36,17 +37,7 @@ class Seguridad {
     }
 
     @Bean SecurityFilterChain filtros(HttpSecurity http, Sesiones sesiones) throws Exception {
-        String api = "/api/v1";
-        return http.csrf(c -> c.disable())
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(r -> r
-                .requestMatchers("/error", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.POST, api+"/auth/login", api+"/auth/registro", api+"/auth/renovar", api+"/auth/salir").permitAll()
-                .requestMatchers(HttpMethod.GET, api+"/auth/me").authenticated()
-                .requestMatchers(HttpMethod.GET, api+"/productos/**", api+"/categorias/**").permitAll()
-                .requestMatchers(HttpMethod.GET, api+"/ordenes/**").hasAnyRole("Administrador","Vendedor")
-                .requestMatchers(HttpMethod.POST, api+"/ordenes").access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager("isAnonymous() or hasAnyRole('Cliente','Administrador')"))
-                .requestMatchers(api+"/**").hasRole("Administrador").anyRequest().denyAll())
+        return ReglasAcceso.aplicar(http)
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwt -> {
                 Sesion s = sesiones.findById(jwt.getClaimAsString("sid"))
                     .filter(v -> v.vence.isAfter(Instant.now()) && v.usuario.run.equals(jwt.getSubject()))

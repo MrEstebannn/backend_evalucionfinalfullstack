@@ -4,10 +4,12 @@ import org.springframework.data.jpa.repository.*;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 
+@org.springframework.context.annotation.Profile({"tienda", "integrado"})
 interface Categorias extends JpaRepository<Categoria, Long> {
     Optional<Categoria> findByNombreIgnoreCase(String nombre);
 }
 
+@org.springframework.context.annotation.Profile({"tienda", "integrado"})
 interface Productos extends JpaRepository<Producto, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Producto p where p.id = :id")

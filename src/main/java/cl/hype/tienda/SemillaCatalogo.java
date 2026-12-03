@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 class Instalacion {
     @Id public String nombre;
 }
+@org.springframework.context.annotation.Profile({"tienda", "integrado"})
 interface Instalaciones extends JpaRepository<Instalacion,String> {}
 
 @Component

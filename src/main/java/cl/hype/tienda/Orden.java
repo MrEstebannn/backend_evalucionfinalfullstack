@@ -44,6 +44,7 @@ public class Orden {
         public int cantidad;
     }
 }
+@org.springframework.context.annotation.Profile({"tienda", "integrado"})
 interface Ordenes extends JpaRepository<Orden,Long> {
     Optional<Orden> findBySolicitud(UUID solicitud);
 }
