@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { once } from 'node:events';
+import { crearGateway } from './servidor.mjs';
+import { resolverRuta } from './rutas.mjs';
+
+async function iniciar(servidor, t) {
+  servidor.listen(0, '127.0.0.1');
+  await once(servidor, 'listening');
+  t.after(() => new Promise(resolve => servidor.close(resolve)));
+  return 'http://127.0.0.1:' + servidor.address().port;
+}
+
+test('resuelve los cinco alias y conserva el recurso y la consulta', () => {
+  for (const [alias, servicio, ruta] of [
+    ['sesion/renovar', 'identidad', 'auth/renovar'],
+    ['cuentas/12345678K', 'identidad', 'usuarios/12345678K'],
+    ['articulos/5', 'tienda', 'productos/5'],
+    ['familias', 'tienda', 'categorias'],
+    ['ventas/2/devoluciones', 'tienda', 'ordenes/2/devoluciones'],
+  ]) {
+    assert.deepEqual(resolverRuta('/api/v1/' + alias + '?pagina=1'),
+      { servicio, ruta: '/api/v1/' + ruta + '?pagina=1' });
+  }
+  assert.equal(resolverRuta('/api/v1/productos'), null);
+});
+
+test('transporta la sesión, el estado HTTP y las cabeceras de renovación', async t => {
+  let recibido;
+  const identidad = await iniciar(http.createServer(async (req, res) => {
+    let cuerpo = '';
+    for await (const fragmento of req) cuerpo += fragmento;
+    recibido = { metodo: req.method, ruta: req.url, cookie: req.headers.cookie, cuerpo };
+    res.writeHead(200, { 'Set-Cookie': 'hype_refresh=nueva; Path=/api/v1/sesion; HttpOnly', 'Cache-Control': 'no-store' });
+    res.end('ok');
+  }), t);
+  const api = await iniciar(crearGateway({ identidad }), t);
+  const res = await fetch(api + '/api/v1/sesion/renovar', {
+    method: 'POST', headers: { Cookie: 'hype_refresh=prueba' }, body: '{}',
+  });
+  assert.equal(await res.text(), 'ok');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.match(res.headers.get('set-cookie'), /HttpOnly/);
+  assert.deepEqual(recibido, { metodo: 'POST', ruta: '/api/v1/auth/renovar', cookie: 'hype_refresh=prueba', cuerpo: '{}' });
+});
+
+test('propaga los cuatro verbos del CRUD y las respuestas del servicio', async t => {
+  const tienda = await iniciar(http.createServer((req, res) => {
+    assert.equal(req.headers.authorization, 'Bearer prueba');
+    assert.equal(req.headers.cookie, undefined);
+    res.writeHead(req.method === 'DELETE' ? 204 : 200);
+    res.end(req.method);
+  }), t);
+  const api = await iniciar(crearGateway({ tienda }), t);
+  for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
+    const res = await fetch(api + '/api/v1/articulos/3', {
+      method, headers: { Authorization: 'Bearer prueba', Cookie: 'hype_refresh=privada' },
+    });
+    assert.equal(res.status, method === 'DELETE' ? 204 : 200);
+    assert.equal(await res.text(), method === 'DELETE' ? '' : method);
+  }
+  assert.equal((await fetch(api + '/api/v1/productos')).status, 404);
+});
