@@ -16,7 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.client.*;
 
 @Configuration
-@Profile("tienda")
+@Profile({"tienda", "cuentas", "categorias", "productos", "inventario"})
 class SeguridadTienda {
     record Perfil(String run, String nombre, String apellidos, String correo, String tipo) {}
 

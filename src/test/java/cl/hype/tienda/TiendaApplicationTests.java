@@ -71,11 +71,11 @@ class TiendaApplicationTests {
             {"run":"212345670","nombre":"Ana","apellidos":"Soto","correo":"ana@gmail.com",
              "password":"PruebaCli42","tipo":"Administrador"}
             """;
-        http.perform(post(BASE+"/auth/registro").contentType("application/json").content(datos))
+        http.perform(post(BASE+"/usuarios/registro").contentType("application/json").content(datos))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("Cliente"));
         var acceso = login("ana@gmail.com","PruebaCli42");
         http.perform(get(BASE+"/ordenes").header("Authorization",bearer(acceso))).andExpect(status().isForbidden());
-        http.perform(post(BASE+"/auth/registro").contentType("application/json").content(datos)).andExpect(status().isConflict());
+        http.perform(post(BASE+"/usuarios/registro").contentType("application/json").content(datos)).andExpect(status().isConflict());
     }
 
     JsonNode producto() throws Exception {
@@ -101,5 +101,49 @@ class TiendaApplicationTests {
         items.addObject().put("idProducto",101).put("cantidad",999);
         http.perform(post(BASE+"/ordenes").contentType("application/json").content(compra.toString())).andExpect(status().isConflict());
         assertThat(producto().get("stock").asInt()).isEqualTo(anterior-1);
+    }
+
+    @Test void dosReintentosSimultaneosAplicanUnaSolaReposicion() throws Exception {
+        String admin = bearer(login("admin@duocuc.cl", "PruebaAdm42"));
+        String ruta = BASE + "/inventario/102/movimientos";
+        UUID solicitud = UUID.randomUUID();
+        String cuerpo = json.writeValueAsString(Map.of("solicitud", solicitud, "tipo", "REPOSICION", "cantidad", 2));
+        int antes = json.readTree(http.perform(get(BASE + "/productos/102")).andReturn()
+            .getResponse().getContentAsByteArray()).get("stock").asInt();
+        var inicio = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.Callable<Integer> intento = () -> {
+            inicio.await();
+            return http.perform(post(ruta).header("Authorization", admin).contentType("application/json").content(cuerpo))
+                .andReturn().getResponse().getStatus();
+        };
+        try (var hilos = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var primero = hilos.submit(intento);
+            var segundo = hilos.submit(intento);
+            inicio.countDown();
+            assertThat(primero.get()).isEqualTo(200);
+            assertThat(segundo.get()).isEqualTo(200);
+        }
+        http.perform(get(BASE + "/inventario/102").header("Authorization", admin))
+            .andExpect(jsonPath("$.stock").value(antes + 2));
+        http.perform(get(ruta + "/" + solicitud).header("Authorization", admin))
+            .andExpect(jsonPath("$.saldoPosterior").value(antes + 2));
+    }
+
+    @Test void controlaLasReposicionesYElSaldoDeUnaReserva() throws Exception {
+        String admin = bearer(login("admin@duocuc.cl", "PruebaAdm42"));
+        String vendedor = bearer(login("vendedor@duocuc.cl", "PruebaVen42"));
+        String ruta = BASE + "/inventario/103/movimientos";
+        UUID reserva = UUID.randomUUID();
+        String cuerpo = json.writeValueAsString(Map.of("solicitud", reserva, "tipo", "RESERVA", "cantidad", 2));
+        http.perform(post(ruta).header("Authorization", vendedor).contentType("application/json").content(cuerpo))
+            .andExpect(status().isForbidden());
+        http.perform(post(ruta).header("Authorization", admin).contentType("application/json").content(cuerpo))
+            .andExpect(status().isOk());
+        for (int cantidad : List.of(1, 2)) {
+            String devolucion = json.writeValueAsString(Map.of("solicitud", UUID.randomUUID(), "tipo", "DEVOLUCION",
+                "cantidad", cantidad, "referencia", reserva));
+            http.perform(post(ruta).header("Authorization", admin).contentType("application/json").content(devolucion))
+                .andExpect(status().is(cantidad == 1 ? 200 : 409));
+        }
     }
 }

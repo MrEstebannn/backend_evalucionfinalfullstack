@@ -13,9 +13,11 @@ final class ReglasAcceso {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(r -> r
                 .requestMatchers("/error", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.POST, api+"/auth/login", api+"/auth/registro", api+"/auth/renovar", api+"/auth/salir").permitAll()
+                .requestMatchers(HttpMethod.POST, "/interno/inventario/reservas").permitAll()
+                .requestMatchers(HttpMethod.POST, api+"/auth/login", api+"/usuarios/registro", api+"/auth/renovar", api+"/auth/salir").permitAll()
                 .requestMatchers(HttpMethod.GET, api+"/auth/me").authenticated()
                 .requestMatchers(HttpMethod.GET, api+"/productos/**", api+"/categorias/**").permitAll()
+                .requestMatchers(HttpMethod.GET, api+"/inventario/*").hasAnyRole("Administrador","Vendedor")
                 .requestMatchers(HttpMethod.GET, api+"/ordenes/**").hasAnyRole("Administrador","Vendedor")
                 .requestMatchers(HttpMethod.POST, api+"/ordenes").access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager("isAnonymous() or hasAnyRole('Cliente','Administrador')"))
                 .requestMatchers(api+"/**").hasRole("Administrador").anyRequest().denyAll());

@@ -45,6 +45,10 @@ export function crearGateway(origenes) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const gateway = crearGateway({
     identidad: process.env.IDENTIDAD_URL || 'http://127.0.0.1:8081',
+    cuentas: process.env.CUENTAS_URL || 'http://127.0.0.1:8083',
+    categorias: process.env.CATEGORIAS_URL || 'http://127.0.0.1:8084',
+    productos: process.env.PRODUCTOS_URL || 'http://127.0.0.1:8085',
+    inventario: process.env.INVENTARIO_URL || 'http://127.0.0.1:8086',
     tienda: process.env.TIENDA_URL || 'http://127.0.0.1:8082',
   });
   gateway.listen(Number(process.env.GATEWAY_PORT || 8080), '127.0.0.1');

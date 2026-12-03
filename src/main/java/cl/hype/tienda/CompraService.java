@@ -37,7 +37,7 @@ class CompraService {
         this.productos = productos;
     }
 
-    Orden comprar(Compra compra, org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal perfil) {
+    Orden preparar(Compra compra, org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal perfil) {
         String titular = perfil == null ? "—" : perfil.getName();
         var previa = ordenes.findBySolicitud(compra.solicitud());
         if (previa.isPresent()) {
@@ -46,7 +46,7 @@ class CompraService {
         }
         Orden orden = new Orden();
         orden.solicitud = compra.solicitud();
-        orden.estado = "Pagada";
+        orden.estado = "Reservando";
         orden.fecha = Instant.now();
         orden.cliente = comprador(compra.entrega(), perfil);
         orden.envio = switch (compra.entrega().opcionEntrega()) {
@@ -66,8 +66,6 @@ class CompraService {
             linea.cantidad = item.cantidad();
             if (item.idProducto() != null) {
                 Producto p = inventario.get(item.idProducto());
-                if (p.stock < item.cantidad()) throw new ResponseStatusException(CONFLICT, "Stock insuficiente para " + p.nombre);
-                p.stock -= item.cantidad();
                 linea.idProducto = p.id;
                 linea.precio = p.precioFinal();
                 linea.nombre = p.nombre;

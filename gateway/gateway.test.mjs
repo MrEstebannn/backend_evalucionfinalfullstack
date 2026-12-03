@@ -12,12 +12,14 @@ async function iniciar(servidor, t) {
   return 'http://127.0.0.1:' + servidor.address().port;
 }
 
-test('resuelve los cinco alias y conserva el recurso y la consulta', () => {
+test('resuelve los alias públicos y conserva el recurso y la consulta', () => {
   for (const [alias, servicio, ruta] of [
+    ['sesion/registro', 'cuentas', 'usuarios/registro'],
+    ['existencias/4/movimientos', 'inventario', 'inventario/4/movimientos'],
     ['sesion/renovar', 'identidad', 'auth/renovar'],
-    ['cuentas/12345678K', 'identidad', 'usuarios/12345678K'],
-    ['articulos/5', 'tienda', 'productos/5'],
-    ['familias', 'tienda', 'categorias'],
+    ['cuentas/12345678K', 'cuentas', 'usuarios/12345678K'],
+    ['articulos/5', 'productos', 'productos/5'],
+    ['familias', 'categorias', 'categorias'],
     ['ventas/2/devoluciones', 'tienda', 'ordenes/2/devoluciones'],
   ]) {
     assert.deepEqual(resolverRuta('/api/v1/' + alias + '?pagina=1'),
@@ -52,7 +54,7 @@ test('propaga los cuatro verbos del CRUD y las respuestas del servicio', async t
     res.writeHead(req.method === 'DELETE' ? 204 : 200);
     res.end(req.method);
   }), t);
-  const api = await iniciar(crearGateway({ tienda }), t);
+  const api = await iniciar(crearGateway({ productos: tienda }), t);
   for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
     const res = await fetch(api + '/api/v1/articulos/3', {
       method, headers: { Authorization: 'Bearer prueba', Cookie: 'hype_refresh=privada' },

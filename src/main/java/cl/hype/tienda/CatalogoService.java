@@ -10,7 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
 
 @Service
-@Profile({"tienda", "integrado"})
+@Profile({"productos", "integrado"})
 @Transactional
 class CatalogoService {
     private final Categorias categorias;

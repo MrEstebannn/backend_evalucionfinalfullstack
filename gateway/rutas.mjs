@@ -1,8 +1,10 @@
 const recursos = [
-  { patron: /^sesion\/(login|registro|renovar|salir|me)$/, servicio: 'identidad', interno: 'auth' },
-  { patron: /^cuentas(?:\/[0-9]+[0-9Kk])?$/, servicio: 'identidad', interno: 'usuarios' },
-  { patron: /^articulos(?:\/\d+)?$/, servicio: 'tienda', interno: 'productos' },
-  { patron: /^familias(?:\/\d+)?$/, servicio: 'tienda', interno: 'categorias' },
+  { patron: /^sesion\/registro$/, servicio: 'cuentas', interno: 'usuarios' },
+  { patron: /^existencias\/\d+(?:\/movimientos(?:\/[0-9a-fA-F-]{36})?)?$/, servicio: 'inventario', interno: 'inventario' },
+  { patron: /^sesion\/(login|renovar|salir|me)$/, servicio: 'identidad', interno: 'auth' },
+  { patron: /^cuentas(?:\/[0-9]+[0-9Kk])?$/, servicio: 'cuentas', interno: 'usuarios' },
+  { patron: /^articulos(?:\/\d+)?$/, servicio: 'productos', interno: 'productos' },
+  { patron: /^familias(?:\/\d+)?$/, servicio: 'categorias', interno: 'categorias' },
   { patron: /^ventas(?:\/\d+(?:\/devoluciones)?)?$/, servicio: 'tienda', interno: 'ordenes' },
 ];
 

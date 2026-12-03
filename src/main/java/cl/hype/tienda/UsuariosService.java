@@ -10,7 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import static org.springframework.http.HttpStatus.*;
 
 @Service
-@Profile({"identidad", "integrado"})
+@Profile({"cuentas", "integrado"})
 @Transactional
 class UsuariosService {
     private final Usuarios usuarios;

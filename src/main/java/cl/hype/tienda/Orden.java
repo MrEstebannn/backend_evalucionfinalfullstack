@@ -12,6 +12,7 @@ public class Orden {
     @Column(unique=true, nullable=false) @JsonIgnore public UUID solicitud;
     public Instant fecha;
     public String estado;
+    @JsonIgnore public String motivoRechazo;
     public long subtotal;
     public long descuento;
     public long envio;
@@ -46,5 +47,10 @@ public class Orden {
 }
 @org.springframework.context.annotation.Profile({"tienda", "integrado"})
 interface Ordenes extends JpaRepository<Orden,Long> {
+    @org.springframework.data.jpa.repository.Lock(LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select o from Orden o where o.id = :id")
+    Optional<Orden> bloquear(long id);
+    List<Orden> findByEstadoIn(Collection<String> estados);
+    List<Orden> findTop20ByEstadoOrderById(String estado);
     Optional<Orden> findBySolicitud(UUID solicitud);
 }

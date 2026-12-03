@@ -7,7 +7,7 @@ import org.springframework.boot.*;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile({"identidad", "integrado"})
+@Profile({"cuentas", "integrado"})
 class CuentasIniciales implements ApplicationRunner {
     private final Usuarios usuarios;
     private final UsuariosService servicio;

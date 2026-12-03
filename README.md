@@ -1,6 +1,6 @@
 # Hype Academic · Backend de la evaluación final
 
-La tienda y el servicio de identidad se ejecutan en dos procesos Spring Boot con el mismo JAR y perfiles distintos. Cada perfil registra sus propios controladores, repositorios y entidades. Un Gateway HTTP en Node publica el contrato que consume React.
+La parte de Esteban comprende autenticación y sesiones, cuentas y roles, categorías, productos e inventario. Cada servicio se ejecuta como un proceso Spring Boot con su puerto, perfil y contrato OpenAPI. Se despliegan desde el mismo JAR. El servicio de compras anterior sigue atendiendo las órdenes mientras Matías desarrolla su parte. El Gateway se cuenta por separado.
 
 ## Inicio local en Windows
 
@@ -10,19 +10,23 @@ Con Node.js 22 o superior y un JDK 21 o superior, abre la terminal de VS Code en
 .\iniciar.ps1
 ~~~
 
-El lanzador reconoce el JDK de Android Studio, compila con Maven Wrapper y espera a que ambos servicios respondan antes de iniciar el Gateway. Mantén abierta la terminal. Ctrl+C detiene los procesos. Abre el [frontend](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack) en una segunda terminal.
+El lanzador reconoce el JDK de Android Studio, compila con Maven Wrapper e inicia los servicios y el Gateway. Deja abierta la terminal y arranca el [frontend](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack) en otra. Ctrl+C detiene los procesos iniciados por ese lanzador.
 
-| Componente | Dirección local | Responsabilidad |
+| Componente | Puerto local | Responsabilidad |
 | --- | --- | --- |
-| Gateway | http://127.0.0.1:8080/api/v1 | Entradas públicas del frontend |
-| Identidad | http://127.0.0.1:8081/swagger-ui/index.html | Cuentas, login, renovación y revocación |
-| Tienda | http://127.0.0.1:8082/swagger-ui/index.html | Catálogo, inventario y órdenes |
+| Gateway | 8080 | Traducción de alias y transporte HTTP |
+| Identidad | 8081 | Ingreso, JWT, renovación, revocación y perfil actual |
+| Cuentas | 8083 | Registro público, permisos y mantenimiento de usuarios |
+| Categorías | 8084 | Catálogo de familias y validación al eliminar una categoría en uso |
+| Productos | 8085 | Fichas, precios, variantes y edición del catálogo |
+| Inventario | 8086 | Existencias, reservas, reposiciones y control de cantidades reintegradas |
+| Tienda anterior | 8082 | Compra transaccional, órdenes y consulta de boletas |
 
-Los dos contratos OpenAPI están en /v3/api-docs de cada servicio. En Swagger de identidad utiliza POST /api/v1/auth/login. Con el accessToken puedes usar **Authorize** en la documentación de cualquiera de los dos servicios. La renovación de la cookie se demuestra desde React por el alias público.
+En cada puerto Spring puedes abrir /swagger-ui/index.html y /v3/api-docs. Para arrancar un proceso por separado, por ejemplo inventario, ejecuta `.\iniciar.ps1 -Servicio inventario`. Las opciones son identidad, cuentas, categorias, productos, inventario, tienda y gateway. Para una instalación nueva, usa primero el arranque completo que carga las categorías antes que sus productos. Los servicios con operaciones restringidas validan el Bearer contra identidad. El registro de clientes pasa por cuentas.
 
 ## Datos y credenciales
 
-Por defecto se crean dos bases H2 persistentes en data/. El catálogo se inicializa una vez. El lanzador local guarda allí las claves iniciales del administrador y del vendedor. Usa admin@duocuc.cl o vendedor@duocuc.cl según el rol. El registro público crea una cuenta Cliente. Los archivos de data/ quedan excluidos de Git.
+Por defecto se crean dos bases H2 persistentes en data/. Identidad y cuentas comparten el esquema de identidad. Categorías, productos, inventario y la compra anterior comparten el esquema comercial de la evaluación 3. H2 usa modo AUTO_SERVER de acceso local. El esquema compartido conserva las claves foráneas y los datos anteriores. La compra guarda primero su solicitud y llama a inventario por HTTP. La reserva completa y sus movimientos se confirman juntos en la transacción del servicio de inventario. El catálogo se inicializa una vez. El lanzador local guarda allí las claves iniciales del administrador y del vendedor. Usa admin@duocuc.cl o vendedor@duocuc.cl según el rol. El registro público crea una cuenta Cliente. Los archivos de data/ quedan excluidos de Git.
 
 Para MySQL, compose.yaml inicia un servidor local en 3307 con la variable DB_PASSWORD. Define DB_USER y las URLs JDBC con IDENTIDAD_DB_URL y TIENDA_DB_URL si usas dos esquemas existentes. DB_URL permite reutilizar un esquema MySQL compartido de la evaluación 3. El lanzador también reconoce el archivo local data/mysql-local.json de esa instalación. La verificación documentada de esta versión usa H2.
 
@@ -30,13 +34,23 @@ Para MySQL, compose.yaml inicia un servidor local en 3307 con la variable DB_PAS
 
 | Alias bajo /api/v1 | Servicio | Recurso interno |
 | --- | --- | --- |
-| sesion | Identidad | auth |
-| cuentas | Identidad | usuarios |
-| articulos | Tienda | productos |
-| familias | Tienda | categorias |
-| ventas | Tienda | ordenes |
+| sesion/login, sesion/renovar, sesion/salir, sesion/me | Identidad | auth |
+| sesion/registro | Cuentas | usuarios/registro |
+| cuentas | Cuentas | usuarios |
+| articulos | Productos | productos |
+| familias | Categorías | categorias |
+| existencias | Inventario | inventario |
+| ventas | Tienda anterior | ordenes |
 
 Las llamadas de tienda con Bearer se validan con el perfil vigente en identidad. El comprador queda registrado como una copia de sus datos en la boleta. La cookie HttpOnly tiene el path /api/v1/sesion. En HTTPS configura COOKIE_SECURE=true.
+
+## Inventario y boletas anteriores
+
+GET /api/v1/existencias/{id} devuelve stock, mínimo y versión al administrador o vendedor. Para reponer desde el panel de stock crítico, el administrador envía POST /api/v1/existencias/{id}/movimientos con tipo REPOSICION, cantidad positiva y solicitud UUID. Reintentar con el mismo producto, UUID y contenido devuelve el mismo movimiento. Una solicitud con contenido distinto devuelve 409.
+
+RESERVA descuenta unidades. LIBERACION y DEVOLUCION reponen unidades y requieren referencia al UUID de la reserva del producto. Los reintegros acumulados no pueden superar la cantidad reservada. El administrador puede consultar un movimiento por GET /api/v1/existencias/{id}/movimientos/{solicitud}. La compra anterior llama por HTTP a POST /interno/inventario/reservas con todas sus líneas físicas y el UUID original. El lanzador genera la credencial de servicio en data/clave-servicios.txt. Para ejecutar por separado en otra máquina, configura la misma variable HYPE_CLAVE_INTERNA e INVENTARIO_URL en los procesos correspondientes. El Gateway expone únicamente las rutas públicas.
+
+Si inventario tarda o está detenido, la compra queda en estado interno Reservando y el usuario puede reintentar con el mismo UUID. El servicio de órdenes también retoma las operaciones pendientes cada 30 segundos. El inventario bloquea los artículos en orden estable y reconoce reintentos, incluso si se perdió la primera respuesta. Las boletas confirmadas pasan a Pagada y se muestran en el panel. Una reserva rechazada por falta de unidades queda fuera de las ventas. En compras con varias líneas del mismo producto se reservan juntas. Al primer arranque de tienda se reconstruyen las reservas de las boletas anteriores sin modificar las existencias. Una devolución comercial, su monto y sus efectos sobre los reportes corresponden al servicio que desarrollará Matías.
 
 ## Pruebas
 
@@ -45,8 +59,10 @@ Las llamadas de tienda con Bearer se validan con el perfil vigente en identidad.
 node --test gateway/gateway.test.mjs
 ~~~
 
-Las pruebas Maven usan el perfil integrado con H2 en memoria. Las del Gateway prueban transporte HTTP con servicios controlados. La suite Playwright del frontend verifica los procesos reales a través del navegador.
+Las pruebas Maven usan el perfil integrado con H2 en memoria. Las del Gateway prueban transporte HTTP con servicios controlados. Con los procesos locales activos, `node --test gateway/servicios.local.test.mjs` comprueba que cada puerto publica exclusivamente su contrato de negocio. La suite Playwright del frontend verifica los procesos reales a través del navegador.
 
 ## Trabajo compartido
 
-Esteban mantiene la integración y el documento de APIs e Integración. El ERS está en el frontend. Matías trabaja en la lógica de ventas y la documentación de APIs. El contrato reservado para su devolución es POST /api/v1/ventas/{id}/devoluciones. Recibe solicitud (UUID para reintentos), linea (posición desde cero en la boleta original) y cantidad. La respuesta acordada para el frontend es la boleta actualizada. La implementación de esa operación y sus reglas de negocio corresponde a la siguiente integración del equipo.
+Esteban mantiene sus cinco servicios y el Gateway. Matías desarrolla ventas, devoluciones, cupones, despachos y reportes. Millaray desarrolla clases, membresías, inscripciones, carritos y publicaciones. Millaray cierra los cinco documentos y los README con las pruebas y contratos entregados por el equipo.
+
+El [informe de integración](docs/APIs%20e%20integraci%C3%B3n.pdf) tiene una [versión editable](docs/APIs%20e%20integraci%C3%B3n.md). El ERS se conserva en el frontend. El contrato reservado para Matías y Millaray es POST /api/v1/ventas/{id}/devoluciones. El adaptador React recibe la línea original, la cantidad y el UUID estable de la solicitud.

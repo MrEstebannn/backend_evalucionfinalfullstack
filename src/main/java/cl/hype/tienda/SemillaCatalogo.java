@@ -14,19 +14,18 @@ import org.springframework.data.jpa.repository.JpaRepository;
 class Instalacion {
     @Id public String nombre;
 }
-@org.springframework.context.annotation.Profile({"tienda", "integrado"})
+@org.springframework.context.annotation.Profile({"categorias", "productos", "tienda", "integrado"})
 interface Instalaciones extends JpaRepository<Instalacion,String> {}
 
+@org.springframework.core.annotation.Order(2)
 @Component
-@Profile({"tienda", "integrado"})
+@Profile({"productos", "integrado"})
 class SemillaCatalogo implements ApplicationRunner {
-    private final Categorias categorias;
     private final Instalaciones instalaciones;
     private final CatalogoService catalogo;
     private final ObjectMapper json;
 
-    SemillaCatalogo(Categorias categorias, Instalaciones instalaciones, CatalogoService catalogo, ObjectMapper json) {
-        this.categorias = categorias;
+    SemillaCatalogo(Instalaciones instalaciones, CatalogoService catalogo, ObjectMapper json) {
 
         this.instalaciones = instalaciones;
         this.catalogo = catalogo;
@@ -37,11 +36,6 @@ class SemillaCatalogo implements ApplicationRunner {
     public void run(ApplicationArguments args) throws Exception {
         if (instalaciones.existsById("catalogo")) return;
         var datos = json.readTree(new ClassPathResource("catalogo.json").getInputStream());
-        for (var fila : datos.get("categorias")) {
-            Categoria categoria = json.treeToValue(fila, Categoria.class);
-            categoria.id = null;
-            categorias.save(categoria);
-        }
         for (var fila : datos.get("productos")) {
             catalogo.guardar(null, json.treeToValue(fila, CatalogoService.Ficha.class));
         }

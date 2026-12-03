@@ -19,7 +19,7 @@ public class Usuario {
     public String fechaNacimiento;
     @JsonIgnore public String hash;
 }
-@org.springframework.context.annotation.Profile({"identidad", "integrado"})
+@org.springframework.context.annotation.Profile({"identidad", "cuentas", "integrado"})
 interface Usuarios extends JpaRepository<Usuario,String> {
     Optional<Usuario> findByCorreoIgnoreCase(String correo);
 }

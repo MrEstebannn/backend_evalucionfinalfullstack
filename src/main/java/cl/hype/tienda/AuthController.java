@@ -15,28 +15,18 @@ import java.security.Principal;
 class AuthController {
     private final Usuarios repositorio;
     private final AuthService auth;
-    private final UsuariosService usuarios;
     private final boolean segura;
     private final String rutaCookie;
-    AuthController(Usuarios repositorio, AuthService auth, UsuariosService usuarios, @Value("${hype.cookie-secure}") boolean segura,
+    AuthController(Usuarios repositorio, AuthService auth, @Value("${hype.cookie-secure}") boolean segura,
                    @Value("${hype.cookie-path:/api/v1/sesion}") String rutaCookie) {
         this.repositorio = repositorio;
 
         this.auth = auth;
-        this.usuarios = usuarios;
         this.segura = segura;
         this.rutaCookie = rutaCookie;
     }
     record Login(@NotBlank @Email String correo, @NotBlank String password) {}
     record Acceso(String accessToken, Usuario usuario) {}
-
-    @PostMapping("/registro") @ResponseStatus(HttpStatus.CREATED)
-    Usuario registrar(@Valid @RequestBody UsuariosService.Datos datos) {
-        if (java.util.Set.of("176543210","182345678").contains(datos.run())
-            || java.util.Set.of("admin@duocuc.cl","vendedor@duocuc.cl").contains(datos.correo().toLowerCase(java.util.Locale.ROOT)))
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, "Cuenta reservada para personal");
-        return usuarios.crear(datos, "Cliente");
-    }
 
     @PostMapping(value="/login", consumes="application/json")
     ResponseEntity<Acceso> ingresar(@Valid @RequestBody Login datos) {

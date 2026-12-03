@@ -16,17 +16,33 @@ import java.util.List;
 class OrdenController {
     private final Ordenes ordenes;
     private final CompraService servicio;
-    OrdenController(Ordenes ordenes, CompraService servicio) {
-        this.ordenes = ordenes;
-        this.servicio = servicio; }
+    private static final List<String> VISIBLES = List.of("Pagada", "Pendiente", "Cancelada");
+    private final ConfirmacionVenta confirmacion;
 
-    @GetMapping List<Orden> listar() { return ordenes.findAll(); }
+    OrdenController(Ordenes ordenes, CompraService servicio, ConfirmacionVenta confirmacion) {
+        this.ordenes = ordenes;
+        this.servicio = servicio;
+        this.confirmacion = confirmacion;
+    }
+
+    @GetMapping List<Orden> listar() { return ordenes.findByEstadoIn(VISIBLES); }
     @GetMapping("/{id}") Orden obtener(@PathVariable long id) {
-        return ordenes.findById(id).orElseThrow(CatalogoService::falta);
+        return ordenes.findById(id).filter(o -> VISIBLES.contains(o.estado)).orElseThrow(CatalogoService::falta);
     }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     Orden comprar(@Valid @RequestBody CompraService.Compra compra, @AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil) {
-        return servicio.comprar(compra, perfil);
+        Orden preparada;
+        try {
+            preparada = servicio.preparar(compra, perfil);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            String titular = perfil == null ? "—" : perfil.getName();
+            preparada = ordenes.findBySolicitud(compra.solicitud()).filter(o -> titular.equals(o.cliente.run))
+                .orElseThrow(() -> e);
+        }
+        var confirmada = confirmacion.confirmar(preparada.id);
+        if ("Rechazada".equals(confirmada.estado))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, confirmada.motivoRechazo);
+        return confirmada;
     }
 
     record Estado(@NotBlank @Pattern(regexp="Pagada|Pendiente|Cancelada") String estado) {}

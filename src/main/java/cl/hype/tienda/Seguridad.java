@@ -5,8 +5,6 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -21,7 +19,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 @Configuration
 @Profile({"identidad", "integrado"})
 class Seguridad {
-    @Bean PasswordEncoder passwords() { return new BCryptPasswordEncoder(); }
     @Bean SecretKey claveJwt() throws Exception {
         var generador = KeyGenerator.getInstance("HmacSHA256");
         generador.init(256);
