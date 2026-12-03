@@ -36,6 +36,7 @@ class TiendaApplicationTests {
         var acceso = login("vendedor@duocuc.cl","PruebaVen42");
         Cookie anterior = cookie(acceso);
         assertThat(anterior.isHttpOnly()).isTrue();
+        assertThat(anterior.getPath()).isEqualTo("/api/v1/sesion");
         var renovado = http.perform(post(BASE+"/auth/renovar").header("X-Hype-Sesion","1").cookie(anterior))
             .andExpect(status().isOk()).andReturn();
         http.perform(post(BASE+"/auth/renovar").header("X-Hype-Sesion","1").cookie(anterior)).andExpect(status().isUnauthorized());

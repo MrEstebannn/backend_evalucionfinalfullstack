@@ -4,9 +4,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import org.springframework.context.annotation.*;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -43,7 +41,7 @@ class Seguridad {
                     .filter(v -> v.vence.isAfter(Instant.now()) && v.usuario.run.equals(jwt.getSubject()))
                     .orElseThrow(() -> new OAuth2AuthenticationException("invalid_token"));
                 var usuario = s.usuario;
-                var roles = List.of(new SimpleGrantedAuthority("ROLE_" + usuario.tipo));
+                List<org.springframework.security.core.GrantedAuthority> roles = List.of(new SimpleGrantedAuthority("ROLE_" + usuario.tipo));
                 var perfil = new DefaultOAuth2AuthenticatedPrincipal(usuario.run,
                     Map.of("nombre", usuario.nombre, "apellidos", usuario.apellidos, "correo", usuario.correo), roles);
                 return UsernamePasswordAuthenticationToken.authenticated(perfil, null, roles);
