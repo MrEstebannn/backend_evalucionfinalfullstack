@@ -1,10 +1,13 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.*;
 import org.springframework.stereotype.Component;
 
 @Component
+@Profile({"identidad", "integrado"})
 class CuentasIniciales implements ApplicationRunner {
     private final Usuarios usuarios;
     private final UsuariosService servicio;

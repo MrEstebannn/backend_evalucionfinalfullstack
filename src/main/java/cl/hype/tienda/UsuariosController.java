@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
@@ -8,6 +10,7 @@ import java.security.Principal;
 import java.util.List;
 
 @RestController
+@Profile({"identidad", "integrado"})
 @RequestMapping("/api/v1/usuarios")
 class UsuariosController {
     private final Usuarios usuarios;

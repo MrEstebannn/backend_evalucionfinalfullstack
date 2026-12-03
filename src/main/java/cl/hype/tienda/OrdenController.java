@@ -1,13 +1,17 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
-import java.security.Principal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import java.util.List;
 
 @RestController
+@Profile({"tienda", "integrado"})
 @RequestMapping("/api/v1/ordenes")
 class OrdenController {
     private final Ordenes ordenes;
@@ -21,8 +25,8 @@ class OrdenController {
         return ordenes.findById(id).orElseThrow(CatalogoService::falta);
     }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    Orden comprar(@Valid @RequestBody CompraService.Compra compra, Principal actor) {
-        return servicio.comprar(compra, actor == null ? null : actor.getName());
+    Orden comprar(@Valid @RequestBody CompraService.Compra compra, @AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil) {
+        return servicio.comprar(compra, perfil);
     }
 
     record Estado(@NotBlank @Pattern(regexp="Pagada|Pendiente|Cancelada") String estado) {}

@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.*;
 import org.springframework.core.io.ClassPathResource;
@@ -15,6 +17,7 @@ class Instalacion {
 interface Instalaciones extends JpaRepository<Instalacion,String> {}
 
 @Component
+@Profile({"tienda", "integrado"})
 class SemillaCatalogo implements ApplicationRunner {
     private final Categorias categorias;
     private final Instalaciones instalaciones;

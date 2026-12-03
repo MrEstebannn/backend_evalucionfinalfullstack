@@ -16,9 +16,6 @@ public class Orden {
     public long descuento;
     public long envio;
     public long total;
-    @ManyToOne @JsonIgnore
-    @org.hibernate.annotations.OnDelete(action=org.hibernate.annotations.OnDeleteAction.SET_NULL)
-    public Usuario usuario;
     @Embedded public Comprador cliente;
     @ElementCollection(fetch=FetchType.EAGER) @OrderColumn public List<Linea> items = new ArrayList<>();
     public String getNumero() { return String.format("%08d", id); }

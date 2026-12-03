@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import jakarta.validation.constraints.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -8,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import static org.springframework.http.HttpStatus.*;
 
 @Service
+@Profile({"identidad", "integrado"})
 @Transactional
 class UsuariosService {
     private final Usuarios usuarios;

@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 @Service
+@Profile({"identidad", "integrado"})
 @Transactional
 class AuthService {
     private final Usuarios usuarios;

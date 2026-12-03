@@ -11,12 +11,14 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 @Configuration
 class Seguridad {
@@ -49,7 +51,11 @@ class Seguridad {
                 Sesion s = sesiones.findById(jwt.getClaimAsString("sid"))
                     .filter(v -> v.vence.isAfter(Instant.now()) && v.usuario.run.equals(jwt.getSubject()))
                     .orElseThrow(() -> new OAuth2AuthenticationException("invalid_token"));
-                return new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority("ROLE_"+s.usuario.tipo)), s.usuario.run);
+                var usuario = s.usuario;
+                var roles = List.of(new SimpleGrantedAuthority("ROLE_" + usuario.tipo));
+                var perfil = new DefaultOAuth2AuthenticatedPrincipal(usuario.run,
+                    Map.of("nombre", usuario.nombre, "apellidos", usuario.apellidos, "correo", usuario.correo), roles);
+                return UsernamePasswordAuthenticationToken.authenticated(perfil, null, roles);
             }))).build();
     }
 }

@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.stereotype.Service;
@@ -10,6 +12,7 @@ import java.util.*;
 import static org.springframework.http.HttpStatus.*;
 
 @Service
+@Profile({"tienda", "integrado"})
 @Transactional
 class CompraService {
     record Item(Long idProducto, @Size(max=120) String nombre, @Size(max=16) String talla,
@@ -29,15 +32,13 @@ class CompraService {
         "Clase Suelta", new Servicio(25000,20));
     private final Ordenes ordenes;
     private final Productos productos;
-    private final Usuarios usuarios;
-    CompraService(Ordenes ordenes, Productos productos, Usuarios usuarios) {
+    CompraService(Ordenes ordenes, Productos productos) {
         this.ordenes = ordenes;
         this.productos = productos;
-        this.usuarios = usuarios;
     }
 
-    Orden comprar(Compra compra, String run) {
-        String titular = run == null ? "—" : run;
+    Orden comprar(Compra compra, org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal perfil) {
+        String titular = perfil == null ? "—" : perfil.getName();
         var previa = ordenes.findBySolicitud(compra.solicitud());
         if (previa.isPresent()) {
             if (!titular.equals(previa.get().cliente.run)) throw new ResponseStatusException(CONFLICT);
@@ -47,8 +48,7 @@ class CompraService {
         orden.solicitud = compra.solicitud();
         orden.estado = "Pagada";
         orden.fecha = Instant.now();
-        orden.usuario = run == null ? null : usuarios.findById(run).orElseThrow(CatalogoService::falta);
-        orden.cliente = comprador(compra.entrega(), orden.usuario);
+        orden.cliente = comprador(compra.entrega(), perfil);
         orden.envio = switch (compra.entrega().opcionEntrega()) {
             case "retiro" -> 0;
             case "domicilio" -> 3990;
@@ -96,19 +96,19 @@ class CompraService {
 
     private boolean vacio(String s) { return s == null || s.isBlank(); }
 
-    private Orden.Comprador comprador(Entrega e, Usuario u) {
+    private Orden.Comprador comprador(Entrega e, org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal perfil) {
         Orden.Despacho d = new Orden.Despacho();
         d.nombre = e.nombre(); d.apellidos = e.apellidos(); d.correo = e.correo();
         d.opcionEntrega = e.opcionEntrega(); d.calle = e.calle(); d.depto = e.depto();
         d.region = e.region(); d.comuna = e.comuna(); d.indicaciones = e.indicaciones();
         Orden.Comprador c = new Orden.Comprador();
         c.entrega = d;
-        c.run = u == null ? "—" : u.run;
+        c.run = perfil == null ? "—" : perfil.getName();
         c.nombre = e.nombre() + " " + e.apellidos();
         c.correo = e.correo();
-        if (u != null) {
-            c.nombre = u.nombre + " " + u.apellidos;
-            c.correo = u.correo;
+        if (perfil != null) {
+            c.nombre = perfil.getAttribute("nombre") + " " + perfil.getAttribute("apellidos");
+            c.correo = perfil.getAttribute("correo");
         }
         return c;
     }

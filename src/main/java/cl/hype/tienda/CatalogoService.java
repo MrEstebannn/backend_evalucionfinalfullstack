@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -8,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
 
 @Service
+@Profile({"tienda", "integrado"})
 @Transactional
 class CatalogoService {
     private final Categorias categorias;

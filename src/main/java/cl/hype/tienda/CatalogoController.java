@@ -1,11 +1,14 @@
 package cl.hype.tienda;
 
+import org.springframework.context.annotation.Profile;
+
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import java.util.*;
 
 @RestController
+@Profile({"tienda", "integrado"})
 @RequestMapping("/api/v1")
 class CatalogoController {
     private final Categorias categorias;
