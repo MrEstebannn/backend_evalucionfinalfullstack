@@ -1,0 +1,113 @@
+{
+  "categorias": [
+    {
+      "id": 1,
+      "nombre": "Vestuario",
+      "descripcion": "Mallas, pants y ropa para entrenar."
+    },
+    {
+      "id": 2,
+      "nombre": "Calzado",
+      "descripcion": "Zapatillas y zapatos para cada estilo de baile."
+    },
+    {
+      "id": 3,
+      "nombre": "Accesorios",
+      "descripcion": "Toallas, botellas y complementos."
+    }
+  ],
+  "productos": [
+    {
+      "id": 101,
+      "codigo": "PROD-01",
+      "nombre": "Zapatillas de Ballet Profesional",
+      "categoria": "Calzado",
+      "precio": 35000,
+      "precioOferta": 29990,
+      "stock": 12,
+      "stockCritico": 3,
+      "imagen": "/img/zapatillas-ballet.webp",
+      "desc": "Zapatillas flexibles de lona de alta durabilidad para prácticas y presentaciones.",
+      "tallas": [
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40"
+      ]
+    },
+    {
+      "id": 102,
+      "codigo": "PROD-02",
+      "nombre": "Malla de Danza Elástica",
+      "categoria": "Vestuario",
+      "precio": 22000,
+      "precioOferta": 18990,
+      "stock": 5,
+      "stockCritico": 5,
+      "imagen": "/img/malla-danza-elastica.jpeg",
+      "desc": "Malla ergonómica transpirable ideal para entrenamiento intensivo."
+    },
+    {
+      "id": 103,
+      "codigo": "PROD-03",
+      "nombre": "Pants Urban Hip-Hop",
+      "categoria": "Vestuario",
+      "precio": 28000,
+      "precioOferta": 23990,
+      "stock": 20,
+      "stockCritico": 4,
+      "imagen": "/img/pants-urban-hiphop.avif",
+      "desc": "Pantalón holgado de algodón reforzado diseñado para la danza urbana.",
+      "tallas": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ]
+    },
+    {
+      "id": 104,
+      "codigo": "PROD-04",
+      "nombre": "Zapatos de Salsa Cuero",
+      "categoria": "Calzado",
+      "precio": 45000,
+      "stock": 2,
+      "stockCritico": 3,
+      "imagen": "/img/zapatos-salsa-cuero.webp",
+      "desc": "Calzado de cuero legítimo con suela antideslizante para giros rápidos.",
+      "tallas": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ]
+    },
+    {
+      "id": 105,
+      "codigo": "PROD-05",
+      "nombre": "Toalla Microfibra Hype",
+      "categoria": "Accesorios",
+      "precio": 12000,
+      "stock": 30,
+      "stockCritico": 10,
+      "imagen": "/img/toalla-microfibra.webp",
+      "desc": "Toalla ligera de secado ultrarrápido con diseño de la academia."
+    },
+    {
+      "id": 106,
+      "codigo": "PROD-06",
+      "nombre": "Botella Térmica 750ml",
+      "categoria": "Accesorios",
+      "precio": 15000,
+      "stock": 15,
+      "stockCritico": 5,
+      "imagen": "/img/botella-termica.webp",
+      "desc": "Mantiene tus bebidas frías durante toda tu jornada de entrenamiento."
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+package cl.hype.tienda;
+
+import com.fasterxml.jackson.databind.*;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.*;
+import java.util.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class TiendaApplicationTests {
+    @Autowired MockMvc http;
+    @Autowired ObjectMapper json;
+    private static final String BASE = "/api/v1";
+
+    MvcResult login(String correo, String password) throws Exception {
+        return http.perform(post(BASE + "/auth/login").contentType("application/json")
+            .content(json.writeValueAsBytes(Map.of("correo",correo,"password",password))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.usuario.hash").doesNotExist()).andReturn();
+    }
+    String bearer(MvcResult login) throws Exception {
+        return "Bearer " + json.readTree(login.getResponse().getContentAsByteArray()).get("accessToken").asText();
+    }
+    Cookie cookie(MvcResult login) {
+        return login.getResponse().getCookie("hype_refresh");
+    }
+
+    @Test void rotaLaSesionYRevocaElAccesoAlSalir() throws Exception {
+        var acceso = login("vendedor@duocuc.cl","PruebaVen42");
+        Cookie anterior = cookie(acceso);
+        assertThat(anterior.isHttpOnly()).isTrue();
+        var renovado = http.perform(post(BASE+"/auth/renovar").header("X-Hype-Sesion","1").cookie(anterior))
+            .andExpect(status().isOk()).andReturn();
+        http.perform(post(BASE+"/auth/renovar").header("X-Hype-Sesion","1").cookie(anterior)).andExpect(status().isUnauthorized());
+        http.perform(get(BASE+"/auth/me").header("Authorization",bearer(renovado)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.tipo").value("Vendedor"));
+        http.perform(post(BASE+"/auth/salir").header("X-Hype-Sesion","1").cookie(cookie(renovado))).andExpect(status().isNoContent());
+        http.perform(get(BASE+"/auth/me").header("Authorization",bearer(renovado))).andExpect(status().isUnauthorized());
+    }
+
+    @Test void aplicaRolesYCompletaElCrud() throws Exception {
+        String ruta = BASE + "/categorias";
+        String datos = "{\"nombre\":\"Ensayo\",\"descripcion\":\"Estudio\"}";
+        String admin = bearer(login("admin@duocuc.cl","PruebaAdm42"));
+        String vendedor = bearer(login("vendedor@duocuc.cl","PruebaVen42"));
+        http.perform(get(BASE+"/ordenes")).andExpect(status().isUnauthorized());
+        http.perform(get(BASE+"/ordenes").header("Authorization",vendedor)).andExpect(status().isOk());
+        http.perform(get(BASE+"/usuarios").header("Authorization",vendedor)).andExpect(status().isForbidden());
+        http.perform(post(ruta).header("Authorization",vendedor).contentType("application/json").content(datos)).andExpect(status().isForbidden());
+        var alta = http.perform(post(ruta).header("Authorization",admin).contentType("application/json").content(datos))
+            .andExpect(status().isCreated()).andReturn();
+        String recurso = ruta + "/" + json.readTree(alta.getResponse().getContentAsByteArray()).get("id");
+        http.perform(get(recurso)).andExpect(status().isOk());
+        http.perform(put(recurso).header("Authorization",admin).contentType("application/json").content(datos.replace("Ensayo","Escena")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.nombre").value("Escena"));
+        http.perform(delete(recurso).header("Authorization",admin)).andExpect(status().isNoContent());
+        http.perform(get(recurso)).andExpect(status().isNotFound());
+        http.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.paths").exists());
+    }
+
+    @Test void elRegistroPublicoCreaClienteYProtegeElPanel() throws Exception {
+        String datos = """
+            {"run":"212345670","nombre":"Ana","apellidos":"Soto","correo":"ana@gmail.com",
+             "password":"PruebaCli42","tipo":"Administrador"}
+            """;
+        http.perform(post(BASE+"/auth/registro").contentType("application/json").content(datos))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("Cliente"));
+        var acceso = login("ana@gmail.com","PruebaCli42");
+        http.perform(get(BASE+"/ordenes").header("Authorization",bearer(acceso))).andExpect(status().isForbidden());
+        http.perform(post(BASE+"/auth/registro").contentType("application/json").content(datos)).andExpect(status().isConflict());
+    }
+
+    JsonNode producto() throws Exception {
+        var respuesta = http.perform(get(BASE+"/productos/101")).andExpect(status().isOk()).andReturn();
+        return json.readTree(respuesta.getResponse().getContentAsByteArray());
+    }
+
+    @Test void compraUnaVezYRevierteStockSiFallaOtraLinea() throws Exception {
+        int anterior = producto().get("stock").asInt();
+        var compra = json.createObjectNode();
+        compra.put("solicitud",UUID.randomUUID().toString()).put("cupon","HYPE10");
+        compra.putObject("entrega").put("nombre","Ana").put("apellidos","Soto")
+            .put("correo","ana@gmail.com").put("opcionEntrega","retiro");
+        var items = compra.putArray("items");
+        items.addObject().put("idProducto",101).put("cantidad",1).put("precio",1);
+        for (int i=0; i<2; i++) {
+            http.perform(post(BASE+"/ordenes").contentType("application/json").content(compra.toString()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value(24990))
+                .andExpect(jsonPath("$.items[0].precio").value(29990));
+        }
+        assertThat(producto().get("stock").asInt()).isEqualTo(anterior-1);
+        compra.put("solicitud",UUID.randomUUID().toString());
+        items.addObject().put("idProducto",101).put("cantidad",999);
+        http.perform(post(BASE+"/ordenes").contentType("application/json").content(compra.toString())).andExpect(status().isConflict());
+        assertThat(producto().get("stock").asInt()).isEqualTo(anterior-1);
+    }
+}
