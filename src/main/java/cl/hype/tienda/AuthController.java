@@ -17,12 +17,15 @@ class AuthController {
     private final AuthService auth;
     private final UsuariosService usuarios;
     private final boolean segura;
-    AuthController(Usuarios repositorio, AuthService auth, UsuariosService usuarios, @Value("${hype.cookie-secure}") boolean segura) {
+    private final String rutaCookie;
+    AuthController(Usuarios repositorio, AuthService auth, UsuariosService usuarios, @Value("${hype.cookie-secure}") boolean segura,
+                   @Value("${hype.cookie-path:/api/v1/sesion}") String rutaCookie) {
         this.repositorio = repositorio;
 
         this.auth = auth;
         this.usuarios = usuarios;
         this.segura = segura;
+        this.rutaCookie = rutaCookie;
     }
     record Login(@NotBlank @Email String correo, @NotBlank String password) {}
     record Acceso(String accessToken, Usuario usuario) {}
@@ -61,6 +64,6 @@ class AuthController {
 
     private String cookie(String valor, int edad) {
         return ResponseCookie.from("hype_refresh", valor).httpOnly(true).secure(segura).sameSite("Strict")
-            .path("/api/v1/auth").maxAge(edad).build().toString();
+            .path(rutaCookie).maxAge(edad).build().toString();
     }
 }
