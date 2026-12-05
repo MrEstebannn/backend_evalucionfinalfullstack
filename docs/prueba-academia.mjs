@@ -62,6 +62,13 @@ const solicitud = { solicitud: randomUUID(), clase: clase.id };
 const primera = await api('reservas/propias', { method: 'POST', token: cliente.token, body: solicitud, status: 201 });
 const repetida = await api('reservas/propias', { method: 'POST', token: cliente.token, body: solicitud, status: 201 });
 assert.equal(primera.solicitud, repetida.solicitud);
+if (plan.reservasSemana === 2) {
+  const otras = (await api('agenda')).filter(oferta => oferta.id !== clase.id);
+  const segunda = await api('reservas/propias', { method: 'POST', token: cliente.token, body: { solicitud: randomUUID(), clase: otras[0].id }, status: 201 });
+  await api('reservas/propias', { method: 'POST', token: cliente.token, body: { solicitud: randomUUID(), clase: otras[1].id }, status: 409 });
+  await api('reservas/propias/' + segunda.solicitud, { method: 'DELETE', token: cliente.token, status: 204 });
+  await api('reservas/propias', { method: 'POST', token: cliente.token, body: { solicitud: randomUUID(), clase: otras[1].id }, status: 201 });
+}
 const reservaSegundo = { ...solicitud, solicitud: randomUUID() };
 await api('reservas/propias', { method: 'POST', token: segundo.token, body: reservaSegundo, status: 409 });
 await api('reservas/propias/' + primera.solicitud, { method: 'DELETE', token: segundo.token, status: 404 });
@@ -70,12 +77,14 @@ await api('reservas/propias', { method: 'POST', token: segundo.token, body: rese
 
 const inicial = await api('cesta/propio', { token: cliente.token });
 const items = [{ id: 'demostracion', nombre: clase.nombre, precio: clase.precio, cantidad: 1, tipoAcademia: 'clase', idAcademia: clase.id }];
-const cesta = await api('cesta/propio', { method: 'PUT', token: cliente.token, body: { revision: inicial.revision, items } });
+const alta = await api('cesta/propio/lineas', { method: 'POST', token: cliente.token, body: { revision: inicial.revision, linea: items[0] }, status: 201 });
+const cesta = await api('cesta/propio', { method: 'PUT', token: cliente.token, body: { revision: alta.revision, items: [{ ...items[0], cantidad: 2 }] } });
 const nuevaSesion = await sesion(cliente.correo, password);
 assert.equal((await api('cesta/propio', { token: nuevaSesion })).items[0].idAcademia, clase.id);
 assert.equal((await api('cesta/propio', { token: segundo.token })).items.length, 0);
 await api('cesta/propio', { method: 'PUT', token: cliente.token, body: inicial, status: 409 });
-await api('cesta/propio', { method: 'PUT', token: nuevaSesion, body: { revision: cesta.revision, items: [] } });
+const baja = await api('cesta/propio/lineas/demostracion?revision=' + cesta.revision, { method: 'DELETE', token: nuevaSesion });
+assert.equal(baja.items.length, 0);
 
 const borrador = { titulo: 'Ensayo de academia', resumen: 'Ensayo', imagen: '/img/foto-ballet.jpg', texto: 'Texto de prueba', publicada: false };
 const noticia = await api('noticias', { method: 'POST', token: admin, body: borrador, status: 201 });
