@@ -12,7 +12,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:pruebas-publicaciones;MODE=MySQL")
+@SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:h2:mem:pruebas-publicaciones;MODE=MySQL",
+    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "hype.identidad-url=http://127.0.0.1:8081"
+})
 @ActiveProfiles("publicaciones")
 @AutoConfigureMockMvc
 class PublicacionesTests {
