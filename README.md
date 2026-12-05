@@ -75,3 +75,5 @@ Las pruebas Maven usan el perfil integrado con H2 en memoria. Las del Gateway pr
 Esteban mantiene sus cinco servicios y el Gateway. Matías desarrolla ventas, devoluciones, cupones, despachos y reportes. Millaray desarrolla clases, membresías, inscripciones, carritos y publicaciones. Millaray cierra los cinco documentos y los README con las pruebas y contratos entregados por el equipo.
 
 El [informe de integración](docs/APIs%20e%20integraci%C3%B3n.pdf) tiene una [versión editable](docs/APIs%20e%20integraci%C3%B3n.md). El ERS se conserva en el frontend. Matías desarrolla los cinco servicios comerciales. Sus contratos y ejemplos están en [OpenAPI](docs/CONTRATOS_MATIAS.openapi.yaml); la carga MySQL está en [matias-init.sql](database/matias-init.sql), y el [caso oficial](docs/PRUEBA_OFICIAL.md) incluye compra, reintentos, devolución e informe tras reiniciar. Las bases independientes se configuran mediante CUPONES_DB_URL, DESPACHOS_DB_URL, DEVOLUCIONES_DB_URL y REPORTES_DB_URL. El histórico de boletas sigue en TIENDA_DB_URL.
+
+El servicio de [publicaciones](docs/PUBLICACIONES.md) se inicia con el perfil publicaciones (8095) y se expone mediante el alias noticias.

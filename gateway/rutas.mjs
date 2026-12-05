@@ -1,4 +1,5 @@
 const recursos = [
+  { patron: /^noticias(?:\/\d+|\/gestion)?$/, servicio: 'publicaciones', interno: 'publicaciones' },
   { patron: /^sesion\/registro$/, servicio: 'cuentas', interno: 'usuarios' },
   { patron: /^existencias\/\d+(?:\/movimientos(?:\/[0-9a-fA-F-]{36})?)?$/, servicio: 'inventario', interno: 'inventario' },
   { patron: /^sesion\/(login|renovar|salir|me)$/, servicio: 'identidad', interno: 'auth' },
