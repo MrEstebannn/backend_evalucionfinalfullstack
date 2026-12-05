@@ -1,4 +1,4 @@
-param([switch]$Reintentar)
+param([switch]$Reintentar, [switch]$SoloPrincipal)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $base='http://127.0.0.1:8080/api/v1'
@@ -31,7 +31,7 @@ $bodyDevolucion=@{solicitudId=$state.devolucion;linea=0;cantidad=1}|ConvertTo-Js
 $reembolso=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $bodyDevolucion
 $reembolsoRetry=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $bodyDevolucion
 $stockFinal=Invoke-RestMethod -Uri "$base/existencias/$($state.productoId)" -Headers $adminHeaders
-$stockPostPrimaryEsperado=if($Reintentar){3}else{4}
+$stockPostPrimaryEsperado=if($Reintentar -and !$SoloPrincipal){3}else{4}
 if($reembolso.monto -ne 10000 -or $reembolsoRetry.id -ne $reembolso.id -or $stockFinal.stock -ne $stockPostPrimaryEsperado){throw 'Falló la idempotencia de devolución o el stock esperado del caso principal.'}
 foreach($codigo in @('HYPE10','VENCIDO','INACTIVO')){$resultado=Invoke-RestMethod -Method Post -Uri "$base/cupones/validaciones" -ContentType 'application/json' -Body (@{codigo=$codigo;subtotal=20000}|ConvertTo-Json);Write-Host "Cupón ${codigo}: válido=$($resultado.valido) motivo=$($resultado.motivo)";if(($codigo -eq 'HYPE10') -ne $resultado.valido){throw "Resultado inesperado para el cupón $codigo."}}
 $subtotalBajo=Invoke-RestMethod -Method Post -Uri "$base/cupones/validaciones" -ContentType 'application/json' -Body (@{codigo='HYPE10';subtotal=4999}|ConvertTo-Json)
@@ -42,7 +42,7 @@ $demasiado=@{solicitudId=[guid]::NewGuid().ToString();linea=0;cantidad=99}|Conve
 try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $demasiado|Out-Null;throw 'Se aceptó una devolución excesiva.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 409){throw}}
 try{Invoke-RestMethod -Uri "$base/reportes?desde=$($state.fecha)&hasta=$($state.fecha)" -Headers $clienteHeaders|Out-Null;throw 'El Cliente pudo consultar reportes.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
 $informe=Invoke-RestMethod -Uri "$base/reportes?desde=$($state.fecha)&hasta=$($state.fecha)" -Headers $adminHeaders
-$brutoEsperado=if($Reintentar){35000}else{20000};$devueltoEsperado=if($Reintentar){17500}else{10000};$netoEsperado=if($Reintentar){17500}else{10000}
+$brutoEsperado=if($Reintentar -and !$SoloPrincipal){35000}else{20000};$devueltoEsperado=if($Reintentar -and !$SoloPrincipal){17500}else{10000};$netoEsperado=if($Reintentar -and !$SoloPrincipal){17500}else{10000}
 if($informe.ventasBrutas -ne $brutoEsperado -or $informe.montosDevueltos -ne $devueltoEsperado -or $informe.ventasNetas -ne $netoEsperado){throw 'Los importes agregados del período no coinciden con las compras de prueba. Usa un esquema de prueba limpio.'}
 $csv=Invoke-WebRequest -Uri "$base/reportes/csv?desde=$($state.fecha)&hasta=$($state.fecha)" -Headers $adminHeaders
 if($csv.Content -notmatch 'ventas_brutas, montos_devueltos' -and $csv.Content -notmatch 'ventas_brutas,montos_devueltos'){throw 'El CSV no incluye las columnas de ventas y devoluciones.'}
@@ -56,6 +56,11 @@ if(@($historialVendedor|Where-Object{$_.solicitud -eq $state.devolucion}).Count 
 try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body (@{solicitudId=[guid]::NewGuid().ToString();linea=0;cantidad=1}|ConvertTo-Json)|Out-Null;throw 'El Cliente pudo registrar una devolución.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
 try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers @{Authorization="Bearer $($vendedor.accessToken)"} -ContentType 'application/json' -Body (@{solicitudId=[guid]::NewGuid().ToString();linea=0;cantidad=1}|ConvertTo-Json)|Out-Null;throw 'El Vendedor pudo registrar una devolución.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
 try{Invoke-RestMethod -Method Patch -Uri "$base/despachos/$($venta.id)/estado" -Headers @{Authorization="Bearer $($vendedor.accessToken)"} -ContentType 'application/json' -Body (@{estado='Preparando'}|ConvertTo-Json)|Out-Null;throw 'El Vendedor pudo cambiar el estado del despacho.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
+if ($SoloPrincipal) {
+  if ($csv.Content -notmatch ',20000,10000,10000,') { throw 'El CSV no coincide con el caso principal.' }
+  Write-Host "Venta #$($venta.numero): stock $($stockFinal.stock), bruto $($venta.total), devolución $($reembolso.monto), neto $($informe.ventasNetas)."
+  return
+}
 $compraConCupon=@{solicitud=$state.solicitudCupon;entrega=@{nombre='Matías';apellidos='Prueba';correo=$state.correo;opcionEntrega='retiro';calle='';depto='';region='';comuna='';indicaciones=''};cupon='HYPE10';items=@(@{idProducto=$state.productoId;nombre='Producto oficial Matías';cantidad=2})}|ConvertTo-Json -Depth 6
 $ventaConCupon=Invoke-RestMethod -Method Post -Uri "$base/ventas" -Headers $clienteHeaders -ContentType 'application/json' -Body $compraConCupon
 $ventaCuponRepetida=Invoke-RestMethod -Method Post -Uri "$base/ventas" -Headers $clienteHeaders -ContentType 'application/json' -Body $compraConCupon
