@@ -69,3 +69,14 @@ test('propaga los cuatro verbos del CRUD y las respuestas del servicio', async t
   }
   assert.equal((await fetch(api + '/api/v1/productos')).status, 404);
 });
+
+test('noticias traduce el alias público y limita el conjunto de rutas', async () => {
+  const { resolverRuta } = await import('./rutas.mjs');
+  assert.deepEqual(resolverRuta('/api/v1/noticias/gestion'), {
+    servicio: 'publicaciones', ruta: '/api/v1/publicaciones/gestion',
+  });
+  assert.deepEqual(resolverRuta('/api/v1/noticias/42'), {
+    servicio: 'publicaciones', ruta: '/api/v1/publicaciones/42',
+  });
+  assert.equal(resolverRuta('/api/v1/publicaciones'), null);
+});

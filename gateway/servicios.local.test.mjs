@@ -12,6 +12,7 @@ const servicios = [
   ['cupones', 8088, '/api/v1/cupones'],
   ['despachos', 8089, '/api/v1/despachos'],
   ['reportes', 8090, '/api/v1/reportes'],
+  ['publicaciones', 8095, '/api/v1/publicaciones'],
 ];
 
 for (const [nombre, puerto, recurso] of servicios) {
