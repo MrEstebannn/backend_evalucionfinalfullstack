@@ -34,6 +34,8 @@ final class ReglasAcceso {
                 .requestMatchers(HttpMethod.POST, api+"/reportes/**").hasRole("Administrador")
                 .requestMatchers(HttpMethod.GET, api+"/cupones/**", api+"/despachos/**").hasRole("Administrador")
                 .requestMatchers(api+"/cupones/**", api+"/despachos/**").hasRole("Administrador")
+                .requestMatchers(HttpMethod.GET, api+"/publicaciones/gestion").hasRole("Administrador")
+                .requestMatchers(HttpMethod.GET, api+"/publicaciones/**").permitAll()
                 .requestMatchers(api+"/**").hasRole("Administrador").anyRequest().denyAll());
     }
 }
