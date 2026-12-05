@@ -7,7 +7,7 @@
     "cupos": 15,
     "precio": 25000,
     "color": "#ec4899",
-    "horario": "Por confirmar",
+    "horario": "Lunes 18:00",
     "publicada": true
   },
   {
@@ -18,7 +18,7 @@
     "cupos": 20,
     "precio": 20000,
     "color": "#dc2626",
-    "horario": "Por confirmar",
+    "horario": "Martes 19:00",
     "publicada": true
   },
   {
@@ -29,7 +29,7 @@
     "cupos": 20,
     "precio": 22000,
     "color": "#7e22ce",
-    "horario": "Por confirmar",
+    "horario": "Miércoles 18:30",
     "publicada": true
   },
   {
@@ -40,7 +40,7 @@
     "cupos": 15,
     "precio": 28000,
     "color": "#b45309",
-    "horario": "Por confirmar",
+    "horario": "Jueves 19:00",
     "publicada": true
   },
   {
@@ -51,7 +51,7 @@
     "cupos": 25,
     "precio": 18000,
     "color": "#16a34a",
-    "horario": "Por confirmar",
+    "horario": "Sábado 10:00",
     "publicada": true
   }
 ]

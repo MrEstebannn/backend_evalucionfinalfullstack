@@ -118,12 +118,19 @@ class SemillaClaseDanza implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) throws Exception {
-        if (datos.find(Instalacion.class, "clases") != null) return;
+        boolean instalada = datos.find(Instalacion.class, "clases") != null;
         try (var archivo = new ClassPathResource("clases.json").getInputStream()) {
             for (var entrada : json.readValue(archivo, ClasesController.Entrada[].class)) {
-                catalogo.crear(entrada);
+                if (!instalada) {
+                    catalogo.crear(entrada);
+                } else {
+                    datos.createQuery("update ClaseDanza c set c.horario = :horario where c.nombre = :nombre and c.horario = :pendiente")
+                        .setParameter("horario", entrada.horario()).setParameter("nombre", entrada.nombre())
+                        .setParameter("pendiente", "Por confirmar").executeUpdate();
+                }
             }
         }
+        if (instalada) return;
         var marca = new Instalacion();
         marca.nombre = "clases";
         datos.persist(marca);
