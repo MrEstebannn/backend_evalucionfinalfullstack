@@ -1,0 +1,16 @@
+[
+  {
+    "titulo": "Beneficios del baile en la salud mental",
+    "imagen": "/img/beneficios-del-baile.jpg",
+    "publicada": true,
+    "resumen": "Bailar libera endorfinas, reduce el estrés y mejora la memoria muscular en todas las edades.",
+    "texto": "Bailar es una de las actividades físicas más completas para el cerebro. Al aprender coreografías, se estimula la memoria y la neuroplasticidad. Además, la práctica continua disminuye significativamente los niveles de cortisol (estrés) y aumenta la serotonina, favoreciendo la autoestima y la conexión interpersonal."
+  },
+  {
+    "titulo": "La evolución del Hip-Hop urbano",
+    "imagen": "/img/evolucion-hiphop.jpg",
+    "publicada": true,
+    "resumen": "Un recorrido histórico sobre cómo la cultura callejera se transformó en una disciplina internacional.",
+    "texto": "Surgido en el Bronx durante los años 70, el Hip-Hop trasciende la música y el baile para convertirse en una forma de expresión social. En Chile, la escena urbana ha crecido exponencialmente, transformando las plazas y academias en semilleros de talento nacional con proyección internacional."
+  }
+]
