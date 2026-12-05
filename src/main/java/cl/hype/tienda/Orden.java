@@ -41,6 +41,9 @@ public class Orden {
     @Embeddable public static class Linea {
         public String nombre;
         public Long idProducto;
+        public String tipoAcademia;
+        public Long idAcademia;
+        public Integer diasAcademia;
         public int precio;
         public int cantidad;
     }

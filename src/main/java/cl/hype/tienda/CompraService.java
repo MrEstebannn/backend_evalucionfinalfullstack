@@ -16,7 +16,9 @@ import static org.springframework.http.HttpStatus.*;
 @Transactional
 class CompraService {
     record Item(Long idProducto, @Size(max=120) String nombre, @Size(max=16) String talla,
-                @Min(1) @Max(1000) int cantidad) {}
+                @Min(1) @Max(1000) int cantidad,
+                @Pattern(regexp = "clase|plan") String tipoAcademia,
+                @Positive Long idAcademia) {}
     record Entrega(@NotBlank @Size(max=50) String nombre, @NotBlank @Size(max=100) String apellidos,
                    @NotBlank @Email @Size(max=100) String correo, @NotBlank String opcionEntrega,
                    @Size(max=255) String calle, @Size(max=20) String depto, @Size(max=100) String region,
@@ -33,7 +35,10 @@ class CompraService {
     private final Ordenes ordenes;
     private final CatalogoVenta productos;
     private final ReglasComerciales reglas;
-    CompraService(Ordenes ordenes, CatalogoVenta productos, ReglasComerciales reglas) {
+    private final CatalogoAcademiaVenta academia;
+
+    CompraService(Ordenes ordenes, CatalogoVenta productos, ReglasComerciales reglas, CatalogoAcademiaVenta academia) {
+        this.academia = academia;
         this.ordenes = ordenes;
         this.productos = productos;
         this.reglas = reglas;
@@ -57,6 +62,10 @@ class CompraService {
             .forEach(id -> inventario.put(id, productos.obtener(id)));
         Map<String,Integer> cantidades = new HashMap<>();
         for (Item item : compra.items()) {
+            if ((item.tipoAcademia() == null) != (item.idAcademia() == null)
+                || item.idProducto() != null && item.idAcademia() != null) {
+                throw new ResponseStatusException(BAD_REQUEST, "Identificador de artículo inválido.");
+            }
             Orden.Linea linea = new Orden.Linea();
             linea.cantidad = item.cantidad();
             if (item.idProducto() != null) {
@@ -69,6 +78,22 @@ class CompraService {
                     linea.nombre += " (Talla " + item.talla() + ")";
                 }
             } else {
+                if (item.idAcademia() != null) {
+                    var ficha = academia.obtener(item.tipoAcademia(), item.idAcademia());
+                    boolean clase = "clase".equals(item.tipoAcademia());
+                    String clave = item.tipoAcademia() + ":" + item.idAcademia();
+                    if (cantidades.merge(clave, item.cantidad(), Integer::sum) > (clase ? ficha.cupos() : ficha.cupoMax())) {
+                        throw new ResponseStatusException(BAD_REQUEST, "Cantidad fuera del límite de la oferta.");
+                    }
+                    linea.nombre = clase ? ficha.nombre() : ficha.tituloItem();
+                    linea.precio = ficha.precio();
+                    linea.tipoAcademia = item.tipoAcademia();
+                    linea.idAcademia = item.idAcademia();
+                    linea.diasAcademia = clase ? null : ficha.dias();
+                    orden.items.add(linea);
+                    orden.subtotal += (long) linea.precio * linea.cantidad;
+                    continue;
+                }
                 Servicio servicio = item.nombre() == null ? null : SERVICIOS.get(item.nombre());
                 if (servicio == null || cantidades.merge(item.nombre(), item.cantidad(), Integer::sum) > servicio.maximo())
                     throw new ResponseStatusException(BAD_REQUEST, "Servicio o cantidad inválidos");
