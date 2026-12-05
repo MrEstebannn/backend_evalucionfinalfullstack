@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('todos','identidad','cuentas','categorias','productos','inventario','tienda','devoluciones','cupones','despachos','reportes','publicaciones','gateway')]
+    [ValidateSet('todos','identidad','cuentas','categorias','productos','inventario','tienda','devoluciones','cupones','despachos','reportes','carritos','publicaciones','gateway')]
     [string]$Servicio = 'todos'
 )
 
@@ -56,7 +56,7 @@ Write-Host "Claves iniciales locales en $archivo. Los correos son admin@duocuc.c
 $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
 $node = (Get-Command node -ErrorAction Stop).Source
 $procesos = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
-$puertos = [ordered]@{ cuentas=8083; identidad=8081; categorias=8084; productos=8085; inventario=8086; tienda=8082; devoluciones=8087; cupones=8088; despachos=8089; reportes=8090; publicaciones=8095; gateway=8080 }
+$puertos = [ordered]@{ cuentas=8083; identidad=8081; categorias=8084; productos=8085; inventario=8086; tienda=8082; devoluciones=8087; cupones=8088; despachos=8089; reportes=8090; carritos=8094; publicaciones=8095; gateway=8080 }
 $seleccion = if ($Servicio -eq 'todos') { @($puertos.Keys) } else { @($Servicio) }
 foreach ($nombre in $seleccion) {
     $puerto = $puertos[$nombre]
