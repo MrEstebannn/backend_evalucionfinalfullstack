@@ -25,7 +25,7 @@ $compra=@{solicitud=$state.solicitud;entrega=@{nombre='Matías';apellidos='Prueb
 $venta=Invoke-RestMethod -Method Post -Uri "$base/ventas" -Headers $clienteHeaders -ContentType 'application/json' -Body $compra
 $ventaRetry=Invoke-RestMethod -Method Post -Uri "$base/ventas" -Headers $clienteHeaders -ContentType 'application/json' -Body $compra
 $stockCompra=Invoke-RestMethod -Uri "$base/existencias/$($state.productoId)" -Headers $adminHeaders
-$stockEsperado=3
+$stockEsperado=if($Reintentar -and $SoloPrincipal){4}else{3}
 if($venta.total -ne 20000 -or $ventaRetry.id -ne $venta.id -or $stockCompra.stock -ne $stockEsperado){throw 'Falló el total, la idempotencia de compra o el stock esperado.'}
 $bodyDevolucion=@{solicitudId=$state.devolucion;linea=0;cantidad=1}|ConvertTo-Json
 $reembolso=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $bodyDevolucion
