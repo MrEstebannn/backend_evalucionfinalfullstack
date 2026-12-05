@@ -1,0 +1,46 @@
+[
+  {
+    "nombre": "Básica",
+    "descripcion": "2 clases por semana.",
+    "precio": 60000,
+    "unidad": "mes",
+    "color": "#0284c7",
+    "cupoMax": 50,
+    "tituloItem": "Membresía Básica",
+    "dias": 30,
+    "publicada": true
+  },
+  {
+    "nombre": "Estándar",
+    "descripcion": "4 clases por semana.",
+    "precio": 90000,
+    "unidad": "mes",
+    "color": "#6366f1",
+    "cupoMax": 50,
+    "tituloItem": "Membresía Estándar",
+    "dias": 30,
+    "publicada": true
+  },
+  {
+    "nombre": "Premium",
+    "descripcion": "Acceso ilimitado a todas las clases.",
+    "precio": 120000,
+    "unidad": "mes",
+    "color": "#0f172a",
+    "cupoMax": 50,
+    "tituloItem": "Membresía Premium",
+    "dias": 30,
+    "publicada": true
+  },
+  {
+    "nombre": "Clase suelta",
+    "descripcion": "Pago por clase individual.",
+    "precio": 25000,
+    "unidad": "clase",
+    "color": null,
+    "cupoMax": 20,
+    "tituloItem": "Clase Suelta",
+    "dias": 1,
+    "publicada": true
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "estilo": "Ballet",
+    "nombre": "Ballet Principiante",
+    "imagen": "/img/foto-ballet.jpg",
+    "duracion": 60,
+    "cupos": 15,
+    "precio": 25000,
+    "color": "#ec4899",
+    "horario": "Por confirmar",
+    "publicada": true
+  },
+  {
+    "estilo": "Salsa",
+    "nombre": "Salsa Avanzado",
+    "imagen": "/img/foto-salsa.jpg",
+    "duracion": 60,
+    "cupos": 20,
+    "precio": 20000,
+    "color": "#dc2626",
+    "horario": "Por confirmar",
+    "publicada": true
+  },
+  {
+    "estilo": "Hip-Hop",
+    "nombre": "Hip-Hop Intermedio",
+    "imagen": "/img/foto-hiphop.jpg",
+    "duracion": 60,
+    "cupos": 20,
+    "precio": 22000,
+    "color": "#7e22ce",
+    "horario": "Por confirmar",
+    "publicada": true
+  },
+  {
+    "estilo": "Contemporánea",
+    "nombre": "Danza Contemporánea",
+    "imagen": "/img/foto-contemporanea.jpg",
+    "duracion": 75,
+    "cupos": 15,
+    "precio": 28000,
+    "color": "#b45309",
+    "horario": "Por confirmar",
+    "publicada": true
+  },
+  {
+    "estilo": "Zumba",
+    "nombre": "Zumba Fitness",
+    "imagen": "/img/foto-zumba.png",
+    "duracion": 50,
+    "cupos": 25,
+    "precio": 18000,
+    "color": "#16a34a",
+    "horario": "Por confirmar",
+    "publicada": true
+  }
+]
