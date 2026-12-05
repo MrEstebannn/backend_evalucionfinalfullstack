@@ -54,6 +54,7 @@ interface Ordenes extends JpaRepository<Orden,Long> {
     @org.springframework.data.jpa.repository.Query("select o from Orden o where o.id = :id")
     Optional<Orden> bloquear(long id);
     List<Orden> findByEstadoIn(Collection<String> estados);
+    List<Orden> findByClienteRunAndEstadoOrderByFechaDesc(String run, String estado);
     List<Orden> findTop20ByEstadoOrderById(String estado);
     Optional<Orden> findBySolicitud(UUID solicitud);
 }

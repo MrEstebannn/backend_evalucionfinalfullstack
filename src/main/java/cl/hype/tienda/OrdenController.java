@@ -62,9 +62,33 @@ class LecturaInternaVenta {
                         String clienteRun,List<LineaVenta> items){}
     private final Ordenes ordenes; private final byte[] clave;
     LecturaInternaVenta(Ordenes ordenes,@org.springframework.beans.factory.annotation.Value("${hype.clave-interna:}") String clave){this.ordenes=ordenes;this.clave=clave.getBytes(java.nio.charset.StandardCharsets.UTF_8);}
+    record PlanComprado(long orden, int linea, long plan, String nombre, java.time.Instant fecha, int dias) {}
+
+    @GetMapping("/interno/ventas/planes")
+    List<PlanComprado> planes(@RequestParam String titular,
+                             @RequestHeader(value = "X-Hype-Servicio", defaultValue = "") String credencial) {
+        autorizar(credencial);
+        var compras = new java.util.ArrayList<PlanComprado>();
+        for (var orden : ordenes.findByClienteRunAndEstadoOrderByFechaDesc(titular, "Pagada")) {
+            for (int indice = 0; indice < orden.items.size(); indice++) {
+                var item = orden.items.get(indice);
+                if ("plan".equals(item.tipoAcademia) && item.idAcademia != null && item.diasAcademia != null) {
+                    compras.add(new PlanComprado(orden.id, indice, item.idAcademia, item.nombre, orden.fecha, item.diasAcademia));
+                }
+            }
+        }
+        return compras;
+    }
+
+    private void autorizar(String credencial) {
+        var recibido = credencial.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (clave.length == 0 || !java.security.MessageDigest.isEqual(clave, recibido)) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+    }
+
     @GetMapping("/interno/ventas/{id}") VentaInterna obtener(@PathVariable long id,@RequestHeader(value="X-Hype-Servicio",defaultValue="") String credencial){
-        var recibido=credencial.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        if(clave.length==0||!java.security.MessageDigest.isEqual(clave,recibido))throw new org.springframework.web.server.ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        autorizar(credencial);
         var o=ordenes.findById(id).orElseThrow(CatalogoService::falta);
         return new VentaInterna(o.id,o.solicitud.toString(),o.estado,o.subtotal,o.descuento,o.envio,o.total,o.cliente.run,
             o.items.stream().map(i->new LineaVenta(i.idProducto,i.nombre,i.precio,i.cantidad)).toList());

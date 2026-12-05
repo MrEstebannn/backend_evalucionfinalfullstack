@@ -1,5 +1,5 @@
 const recursos = [
-  { patron: /^planes(?:\/\d+|\/gestion)?$/, servicio: 'membresias', interno: 'membresias' },
+  { patron: /^planes(?:\/\d+|\/gestion|\/propias)?$/, servicio: 'membresias', interno: 'membresias' },
   { patron: /^agenda(?:\/\d+|\/gestion)?$/, servicio: 'clases', interno: 'clases' },
   { patron: /^cesta\/propio$/, servicio: 'carritos', interno: 'carritos' },
   { patron: /^noticias(?:\/\d+|\/gestion)?$/, servicio: 'publicaciones', interno: 'publicaciones' },
