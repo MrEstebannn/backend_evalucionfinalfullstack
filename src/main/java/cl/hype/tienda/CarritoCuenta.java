@@ -9,7 +9,7 @@ class CarritoCuenta {
     String titular;
 
     @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, length = 1000000)
     String contenido;
 
     @Version

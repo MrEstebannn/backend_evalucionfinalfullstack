@@ -17,7 +17,7 @@ class Publicacion {
     @Column(nullable = false, length = 1000)
     String imagen;
 
-    @Lob @Column(nullable = false)
+    @Lob @Column(nullable = false, length = 1000000)
     String texto;
 
     @Column(nullable = false)
