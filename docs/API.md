@@ -1,0 +1,31 @@
+# Contratos REST de Hype Academic
+
+React usa /api/v1 en el Gateway local (8080). Cada puerto publica /swagger-ui/index.html y /v3/api-docs con los esquemas de solicitud y respuesta. Los cambios protegidos llevan Authorization: Bearer JWT. Las rutas internas usan la credencial de servicio y quedan fuera del Gateway.
+
+| Servicio | Puerto | Alias público | Operaciones y acceso |
+| --- | --- | --- | --- |
+| Identidad | 8081 | sesion | POST login, renovar y salir. GET me con sesión. |
+| Cuentas | 8083 | sesion/registro, cuentas | POST registro público. GET, POST, PUT y DELETE de cuentas para administrador. |
+| Categorías | 8084 | familias | GET público. POST, PUT y DELETE para administrador. |
+| Productos | 8085 | articulos | GET público. POST, PUT y DELETE para administrador. |
+| Inventario | 8086 | existencias | GET stock para personal. POST movimientos de reposición y GET movimiento para administrador. |
+| Ventas y boletas | 8082 | ventas | POST checkout para visitante o cliente autorizado según los artículos. GET boletas para personal. PATCH y DELETE para administrador. |
+| Devoluciones | 8087 | ventas/{id}/devoluciones, devoluciones | POST autorizado al administrador. GET historial para personal y consulta propia para cliente. |
+| Cupones | 8088 | cupones | POST validaciones público. GET, POST, PUT y DELETE del recurso para administrador. |
+| Despachos | 8089 | despachos | GET modalidades y POST validaciones públicos. GET seguimiento para personal. Mantenimiento y PATCH estado para administrador. |
+| Reportes | 8090 | reportes, reportes/csv | GET JSON o CSV por fechas para administrador. |
+| Clases | 8091 | agenda | GET publicaciones y detalle público. GET gestión, POST, PUT y DELETE para administrador. |
+| Membresías | 8092 | planes | GET planes y detalle público. GET gestión, POST, PUT y DELETE para administrador. GET propias para cliente. |
+| Inscripciones | 8093 | reservas | GET y POST propias, DELETE propias/{solicitud} para cliente. GET gestión para administrador. |
+| Carritos | 8094 | cesta | GET y PUT propio para cliente. |
+| Publicaciones | 8095 | noticias | GET publicado y detalle público. GET gestión, POST, PUT y DELETE para administrador. |
+
+## Ejemplos de academia
+
+- Una ficha de clase recibe nombre, estilo, imagen, horario, duración en minutos, cupos, precio CLP, color hexadecimal y estado publicado. El alta devuelve 201 y la edición 200. El retiro devuelve 204 y conserva las reservas existentes. Una reducción de capacidad devuelve 409.
+- Un plan recibe nombre, descripción, precio CLP, unidad, color opcional, máximo por compra, título de carrito, días y estado publicado. El alta devuelve 201. La consulta propia devuelve el identificador estable venta:línea, nombre, fechas y estado de la vigencia.
+- Una inscripción recibe solicitud UUID y clase. Devuelve 201 y la confirmación con el titular, derecho de compra y estado. Repetir la misma solicitud devuelve el mismo identificador. Una clase llena devuelve 409, falta de compra válida 403 y una clase retirada 404.
+- Un carrito devuelve revision e items. Una primera lectura devuelve revision -1. PUT acepta la revisión leída y la cesta completa. Las altas, cambios y retiros de líneas se reflejan en la cesta. Una revisión anterior devuelve 409.
+- El contrato de noticias usa título, resumen, imagen, texto y estado publicado. Las respuestas y la demostración están en [Publicaciones](PUBLICACIONES.md).
+
+Las entradas inválidas devuelven 400. Las rutas protegidas devuelven 401 o 403 según sesión y permisos. Las dependencias internas caídas pueden devolver 503. Las rutas se verifican con `node --test gateway/servicios.local.test.mjs` sobre el entorno arrancado.

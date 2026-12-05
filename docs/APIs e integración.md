@@ -63,3 +63,11 @@ Nota. Captura de referencia de la evaluación anterior. Los datos de prueba son 
 ### Reproducción en Windows
 
 Desde el backend, ejecutar iniciar.ps1. Desde el frontend, npm ci y npm run dev. El README indica cómo probar un servicio por separado, inspeccionar Swagger y reproducir las pruebas con las credenciales locales.
+
+## Procesos de la academia
+
+Los cinco procesos de Millaray se ejecutan junto a los cinco de Esteban, los cinco de Matías y el Gateway adicional. La [matriz REST](API.md) incluye sus puertos, propietarios funcionales y alias. Clases mantiene oferta, horarios y cupos máximos. Inscripciones mantiene cupos ocupados y cancelaciones. Membresías almacena y administra planes. La vigencia se obtiene de cada línea pagada de Ventas y queda determinada por su fecha y duración registrada. Retirar un plan conserva las vigencias ya adquiridas. Carritos separa cestas por RUN. Publicaciones conserva los borradores y artículos visibles.
+
+Una compra de academia sigue el recorrido React → Gateway → Ventas → catálogo de clases o planes. Ventas conserva el precio y los días confirmados en la línea. Inscripciones consulta la oferta publicada y los derechos vigentes para el RUN autenticado. Un bloqueo transaccional en la base de inscripciones serializa la asignación y la cancelación de cupos. El retiro conserva reservas confirmadas. Para reducir capacidad se retira la oferta y se crea otra.
+
+La compra comercial del caso oficial usa retiro, sin cupón, stock inicial 5 y dos unidades a $10.000. Al confirmar baja a 3. Devolver una unidad suma $10.000 de reembolso, deja stock 4 y lleva la venta neta a $10.000. Ejecuta [el caso oficial](PRUEBA_OFICIAL.md) sobre una base limpia y compáralo con el CSV. El recorrido [de academia](prueba-academia.mjs) verifica el reintento de pago, la conservación del último cupo, la cancelación, el carrito y noticias por Gateway.

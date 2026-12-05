@@ -77,3 +77,11 @@ Esteban mantiene sus cinco servicios y el Gateway. Matías desarrolla ventas, de
 El [informe de integración](docs/APIs%20e%20integraci%C3%B3n.pdf) tiene una [versión editable](docs/APIs%20e%20integraci%C3%B3n.md). El ERS se conserva en el frontend. Matías desarrolla los cinco servicios comerciales. Sus contratos y ejemplos están en [OpenAPI](docs/CONTRATOS_MATIAS.openapi.yaml); la carga MySQL está en [matias-init.sql](database/matias-init.sql), y el [caso oficial](docs/PRUEBA_OFICIAL.md) incluye compra, reintentos, devolución e informe tras reiniciar. Las bases independientes se configuran mediante CUPONES_DB_URL, DESPACHOS_DB_URL, DEVOLUCIONES_DB_URL y REPORTES_DB_URL. El histórico de boletas sigue en TIENDA_DB_URL.
 
 El servicio de [publicaciones](docs/PUBLICACIONES.md) se inicia con el perfil publicaciones (8095) y se expone mediante el alias noticias.
+
+## Academia
+
+El lanzador completo inicia quince procesos de negocio más el Gateway. Para arrancar por separado usa los perfiles clases (8091), membresias (8092), inscripciones (8093), carritos (8094) y publicaciones (8095). Se pueden configurar CLASES_DB_URL, MEMBRESIAS_DB_URL, INSCRIPCIONES_DB_URL, CARRITOS_DB_URL y PUBLICACIONES_DB_URL para apuntar a esquemas MySQL. Si defines DB_URL los perfiles de academia reutilizan ese esquema con tablas propias. Las URLs de servicios del Gateway se pueden configurar con CLASES_URL, MEMBRESIAS_URL, INSCRIPCIONES_URL, CARRITOS_URL y PUBLICACIONES_URL.
+
+Ejecuta `node docs/prueba-academia.mjs` desde el backend con todos los procesos activos. Para obtener las cifras de la prueba comercial oficial, ejecuta primero `./docs/prueba-oficial.ps1` sobre datos limpios.
+
+Consulta [Documentación de APIs](docs/API.md), [Publicaciones](docs/PUBLICACIONES.md) y [APIs e Integración](docs/APIs%20e%20integraci%C3%B3n.md).
