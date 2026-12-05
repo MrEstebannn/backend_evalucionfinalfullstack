@@ -42,6 +42,38 @@ class CarritosController {
             : new Actualizacion(carrito.revision, json.readValue(carrito.contenido, new TypeReference<List<Linea>>() {}));
     }
 
+    record Alta(@Min(-1) long revision, @NotNull @Valid Linea linea) {}
+
+    @PostMapping("/lineas")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional(rollbackFor = JsonProcessingException.class)
+    Actualizacion agregar(@AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil,
+                           @Valid @RequestBody Alta entrada) throws JsonProcessingException {
+        var actual = consultar(perfil);
+        var filas = new java.util.ArrayList<>(actual.items());
+        if (filas.size() >= 100 || filas.stream().anyMatch(fila -> fila.id().equals(entrada.linea().id()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La línea ya existe o el carrito alcanzó su límite.");
+        }
+        filas.add(entrada.linea());
+        return guardar(perfil, new Actualizacion(entrada.revision(), filas));
+    }
+
+    @DeleteMapping("/lineas/{id}")
+    @Transactional(rollbackFor = JsonProcessingException.class)
+    Actualizacion eliminar(@AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil,
+                            @PathVariable String id, @RequestParam long revision) throws JsonProcessingException {
+        var actual = consultar(perfil);
+        return guardar(perfil, new Actualizacion(revision,
+            actual.items().stream().filter(fila -> !fila.id().equals(id)).toList()));
+    }
+
+    @DeleteMapping("/lineas")
+    @Transactional(rollbackFor = JsonProcessingException.class)
+    Actualizacion vaciar(@AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil,
+                          @RequestParam long revision) throws JsonProcessingException {
+        return guardar(perfil, new Actualizacion(revision, List.of()));
+    }
+
     @PutMapping
     @Transactional
     Actualizacion guardar(@AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil,

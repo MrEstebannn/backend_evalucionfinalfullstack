@@ -2,7 +2,7 @@ const recursos = [
   { patron: /^reservas\/(?:gestion|propias(?:\/[0-9a-fA-F-]{36})?)$/, servicio: 'inscripciones', interno: 'inscripciones' },
   { patron: /^planes(?:\/\d+|\/gestion|\/propias)?$/, servicio: 'membresias', interno: 'membresias' },
   { patron: /^agenda(?:\/\d+|\/gestion)?$/, servicio: 'clases', interno: 'clases' },
-  { patron: /^cesta\/propio$/, servicio: 'carritos', interno: 'carritos' },
+  { patron: /^cesta\/propio(?:\/lineas(?:\/[\w-]{1,80})?)?$/, servicio: 'carritos', interno: 'carritos' },
   { patron: /^noticias(?:\/\d+|\/gestion)?$/, servicio: 'publicaciones', interno: 'publicaciones' },
   { patron: /^sesion\/registro$/, servicio: 'cuentas', interno: 'usuarios' },
   { patron: /^existencias\/\d+(?:\/movimientos(?:\/[0-9a-fA-F-]{36})?)?$/, servicio: 'inventario', interno: 'inventario' },
