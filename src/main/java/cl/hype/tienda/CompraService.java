@@ -79,6 +79,9 @@ class CompraService {
                 }
             } else {
                 if (item.idAcademia() != null) {
+                    if (perfil == null) {
+                        throw new ResponseStatusException(FORBIDDEN, "Ingresa a tu cuenta para comprar clases o membresías.");
+                    }
                     var ficha = academia.obtener(item.tipoAcademia(), item.idAcademia());
                     boolean clase = "clase".equals(item.tipoAcademia());
                     String clave = item.tipoAcademia() + ":" + item.idAcademia();

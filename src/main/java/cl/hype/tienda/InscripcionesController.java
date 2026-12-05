@@ -67,7 +67,7 @@ class InscripcionesController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     Confirmacion reservar(@AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil, @Valid @RequestBody Entrada entrada) {
-        datos.find(ControlCupos.class, 1, LockModeType.PESSIMISTIC_WRITE);
+        bloquearCupos();
         String titular = perfil.getName();
         var previa = datos.find(InscripcionAcademia.class, entrada.solicitud());
         if (previa != null) {
@@ -98,12 +98,18 @@ class InscripcionesController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void cancelar(@AuthenticationPrincipal OAuth2AuthenticatedPrincipal perfil, @PathVariable UUID solicitud) {
-        datos.find(ControlCupos.class, 1, LockModeType.PESSIMISTIC_WRITE);
+        bloquearCupos();
         var reserva = datos.find(InscripcionAcademia.class, solicitud);
         if (reserva == null || !reserva.titular.equals(perfil.getName())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         reserva.cancelada = true;
+    }
+
+    private void bloquearCupos() {
+        if (datos.find(ControlCupos.class, 1, LockModeType.PESSIMISTIC_WRITE) == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
     }
 
     private Oferta consultarOferta(long id) {

@@ -80,3 +80,15 @@ test('noticias traduce el alias público y limita el conjunto de rutas', async (
   });
   assert.equal(resolverRuta('/api/v1/publicaciones'), null);
 });
+test('enmascara los contratos de los cuatro servicios de academia', async () => {
+  const { resolverRuta } = await import('./rutas.mjs');
+  for (const [alias, servicio, sufijo] of [
+    ['agenda', 'clases', '/gestion'], ['planes', 'membresias', '/propias'],
+    ['reservas', 'inscripciones', '/propias'], ['cesta', 'carritos', '/propio'],
+  ]) {
+    assert.deepEqual(resolverRuta('/api/v1/' + alias + sufijo), {
+      servicio, ruta: '/api/v1/' + servicio + sufijo,
+    });
+    assert.equal(resolverRuta('/api/v1/' + servicio + sufijo), null);
+  }
+});

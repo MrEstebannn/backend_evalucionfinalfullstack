@@ -12,6 +12,10 @@ const servicios = [
   ['cupones', 8088, '/api/v1/cupones'],
   ['despachos', 8089, '/api/v1/despachos'],
   ['reportes', 8090, '/api/v1/reportes'],
+  ['clases', 8091, '/api/v1/clases'],
+  ['membresias', 8092, '/api/v1/membresias'],
+  ['inscripciones', 8093, '/api/v1/inscripciones'],
+  ['carritos', 8094, '/api/v1/carritos'],
   ['publicaciones', 8095, '/api/v1/publicaciones'],
 ];
 

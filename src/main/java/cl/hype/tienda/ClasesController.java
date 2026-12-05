@@ -2,6 +2,7 @@ package cl.hype.tienda;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
@@ -74,7 +75,8 @@ class ClasesController {
     @PutMapping("/{id}")
     @Transactional
     Ficha editar(@PathVariable long id, @Valid @RequestBody Entrada entrada) {
-        var entidad = buscar(id);
+        var entidad = datos.find(ClaseDanza.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (entidad == null) throw noEncontrada();
         if (entrada.cupos() < entidad.cupos) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La capacidad vigente no puede reducirse. Retira la oferta y crea una nueva.");
         }
