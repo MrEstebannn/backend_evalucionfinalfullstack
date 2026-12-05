@@ -17,7 +17,7 @@ React usa /api/v1 en el Gateway local (8080). Cada puerto publica /swagger-ui/in
 | Clases | 8091 | agenda | GET publicaciones y detalle público. GET gestión, POST, PUT y DELETE para administrador. |
 | Membresías | 8092 | planes | GET planes y detalle público. GET gestión, POST, PUT y DELETE para administrador. GET propias para cliente. |
 | Inscripciones | 8093 | reservas | GET y POST propias, DELETE propias/{solicitud} para cliente. GET gestión para administrador. |
-| Carritos | 8094 | cesta | GET y PUT propio para cliente. |
+| Carritos | 8094 | cesta | GET y PUT propio, POST propio/lineas, DELETE propio/lineas y propio/lineas/{id}, para cliente. |
 | Publicaciones | 8095 | noticias | GET publicado y detalle público. GET gestión, POST, PUT y DELETE para administrador. |
 
 ## Ejemplos de academia
@@ -25,7 +25,7 @@ React usa /api/v1 en el Gateway local (8080). Cada puerto publica /swagger-ui/in
 - Una ficha de clase recibe nombre, estilo, imagen, horario, duración en minutos, cupos, precio CLP, color hexadecimal y estado publicado. El alta devuelve 201 y la edición 200. El retiro devuelve 204 y conserva las reservas existentes. Una reducción de capacidad devuelve 409.
 - Un plan recibe nombre, descripción, precio CLP, unidad, color opcional, máximo por compra, título de carrito, días y estado publicado. El alta devuelve 201. La consulta propia devuelve el identificador estable venta:línea, nombre, fechas y estado de la vigencia.
 - Una inscripción recibe solicitud UUID y clase. Devuelve 201 y la confirmación con el titular, derecho de compra y estado. Repetir la misma solicitud devuelve el mismo identificador. Una clase llena devuelve 409, falta de compra válida 403 y una clase retirada 404.
-- Un carrito devuelve revision e items. Una primera lectura devuelve revision -1. PUT acepta la revisión leída y la cesta completa. Las altas, cambios y retiros de líneas se reflejan en la cesta. Una revisión anterior devuelve 409.
+- Un carrito devuelve revision e items. Una primera lectura devuelve revision -1. PUT acepta la revisión leída y la cesta completa. POST propio/lineas recibe revision y linea y devuelve 201. DELETE propio/lineas/{id} quita una línea y DELETE propio/lineas vacía la cesta. Ambas bajas reciben revision como parámetro y devuelven 200 con la cesta resultante. Una revisión anterior devuelve 409.
 - El contrato de noticias usa título, resumen, imagen, texto y estado publicado. Las respuestas y la demostración están en [Publicaciones](PUBLICACIONES.md).
 
 Las entradas inválidas devuelven 400. Las rutas protegidas devuelven 401 o 403 según sesión y permisos. Las dependencias internas caídas pueden devolver 503. Las rutas se verifican con `node --test gateway/servicios.local.test.mjs` sobre el entorno arrancado.
