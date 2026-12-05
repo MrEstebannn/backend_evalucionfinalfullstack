@@ -85,3 +85,6 @@ El lanzador completo inicia quince procesos de negocio más el Gateway. Para arr
 Ejecuta `node docs/prueba-academia.mjs` desde el backend con todos los procesos activos. Para obtener las cifras de la prueba comercial oficial, ejecuta primero `./docs/prueba-oficial.ps1` sobre datos limpios.
 
 Consulta [Documentación de APIs](docs/API.md), [Publicaciones](docs/PUBLICACIONES.md) y [APIs e Integración](docs/APIs%20e%20integraci%C3%B3n.md).
+En PowerShell, configura las URLs MySQL de Cupones, Despachos, Devoluciones y Reportes mediante CUPONES_DB_URL, DESPACHOS_DB_URL, DEVOLUCIONES_DB_URL y REPORTES_DB_URL. Usa esquemas propios o la URL de un esquema local de prueba. Configura DB_USER y DB_PASSWORD para esos esquemas. Inicia desde una base limpia si deseas reproducir totales exactos.
+
+Para la cifra de la pauta en pantalla, usa `./docs/prueba-oficial.ps1 -SoloPrincipal`. La ruta mixta incluye una segunda compra con cupón y cambia los agregados. Ejecuta `./docs/prueba-oficial.ps1 -SoloPrincipal -Reintentar` tras el reinicio antes de adquirir membresías en la misma fecha.
