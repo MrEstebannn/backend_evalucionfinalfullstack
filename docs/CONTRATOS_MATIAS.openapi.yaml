@@ -44,6 +44,8 @@ paths:
   /ventas/{id}/devoluciones:
     post:
       tags: [Devoluciones]
+      summary: Registra una devolución como Administrador
+      description: El RUN comprador se toma de la boleta original. El identificador solicitudId se conserva al reintentar.
       security: [{BearerAuth: []}]
       parameters:
         - {in: path, name: id, required: true, schema: {type: integer, format: int64}}
@@ -58,7 +60,7 @@ paths:
           content:
             application/json:
               example: {id: 8, solicitud: a0ba2acd-e1b2-4a17-adc2-b799a834cbe3, ventaId: 25, linea: 0, cantidad: 1, monto: 10000, estado: Confirmada}
-        '403': {description: El cliente no es dueño de la venta}
+        '403': {description: Solo Administrador puede registrar una devolución}
         '409': {description: La línea no es física o supera el saldo devolvible}
   /devoluciones:
     get:

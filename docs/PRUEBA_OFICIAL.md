@@ -11,7 +11,7 @@
 ## Aserciones adicionales
 
 - El script valida cupón HYPE10, vencido, inactivo y subtotal insuficiente; retiro $0 y domicilio sin dirección; rechazo de cantidad excesiva y permiso de Cliente para el reporte.
-- Para permiso positivo, inicia sesión como Administrador o Vendedor y consulta `/api/v1/devoluciones`; como Cliente, la misma ruta devuelve solo devoluciones cuyo `clienteRun` coincide con el token.
+- Para permisos, solo el Administrador puede registrar devoluciones y cambiar el estado de un despacho. Administrador y Vendedor consultan el historial completo de devoluciones; Cliente consulta solo las propias.
 - Para recuperar Inventario: detén solo ese proceso después de que la venta quede en `Reservando`; el servicio de ventas reintenta cada 30 segundos. Restáuralo y reenvía el mismo UUID de venta dos veces. Inventario conserva la reserva única por `solicitud` y producto.
 - Para comprobar devolución con cupón, compra una línea con cupón HYPE10, reembolsa sus unidades de una en una y verifica que la suma no exceda el neto histórico de esa línea. La regla usa prorrateo por monto bruto de línea: división entera hacia abajo en las primeras líneas y residuo en la última. El reembolso de unidades aplica redondeo HALF_UP acumulado; la última unidad recibe el residuo exacto.
 

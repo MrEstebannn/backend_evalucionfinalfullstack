@@ -28,8 +28,8 @@ $stockCompra=Invoke-RestMethod -Uri "$base/existencias/$($state.productoId)" -He
 $stockEsperado=3
 if($venta.total -ne 20000 -or $ventaRetry.id -ne $venta.id -or $stockCompra.stock -ne $stockEsperado){throw 'Falló el total, la idempotencia de compra o el stock esperado.'}
 $bodyDevolucion=@{solicitudId=$state.devolucion;linea=0;cantidad=1}|ConvertTo-Json
-$reembolso=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body $bodyDevolucion
-$reembolsoRetry=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body $bodyDevolucion
+$reembolso=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $bodyDevolucion
+$reembolsoRetry=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $bodyDevolucion
 $stockFinal=Invoke-RestMethod -Uri "$base/existencias/$($state.productoId)" -Headers $adminHeaders
 $stockPostPrimaryEsperado=if($Reintentar){3}else{4}
 if($reembolso.monto -ne 10000 -or $reembolsoRetry.id -ne $reembolso.id -or $stockFinal.stock -ne $stockPostPrimaryEsperado){throw 'Falló la idempotencia de devolución o el stock esperado del caso principal.'}
@@ -39,7 +39,7 @@ $retiro=Invoke-RestMethod -Method Post -Uri "$base/despachos/validaciones" -Cont
 $sinDireccion=Invoke-RestMethod -Method Post -Uri "$base/despachos/validaciones" -ContentType 'application/json' -Body (@{modalidad='domicilio';direccion=''}|ConvertTo-Json)
 if($subtotalBajo.valido -or !$retiro.valido -or $retiro.tarifa -ne 0 -or $sinDireccion.valido){throw 'Falló validación adicional de cupón o despacho.'}
 $demasiado=@{solicitudId=[guid]::NewGuid().ToString();linea=0;cantidad=99}|ConvertTo-Json
-try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body $demasiado|Out-Null;throw 'Se aceptó una devolución excesiva.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 409){throw}}
+try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $demasiado|Out-Null;throw 'Se aceptó una devolución excesiva.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 409){throw}}
 try{Invoke-RestMethod -Uri "$base/reportes?desde=$($state.fecha)&hasta=$($state.fecha)" -Headers $clienteHeaders|Out-Null;throw 'El Cliente pudo consultar reportes.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
 $informe=Invoke-RestMethod -Uri "$base/reportes?desde=$($state.fecha)&hasta=$($state.fecha)" -Headers $adminHeaders
 $brutoEsperado=if($Reintentar){35000}else{20000};$devueltoEsperado=if($Reintentar){17500}else{10000};$netoEsperado=if($Reintentar){17500}else{10000}
@@ -53,13 +53,16 @@ $cuentasLocales=Get-Content -Raw 'data/cuentas-locales.json'|ConvertFrom-Json
 $vendedor=Invoke-RestMethod -Method Post -Uri "$base/sesion/login" -Headers @{'X-Hype-Sesion'='1'} -ContentType 'application/json' -Body (@{correo='vendedor@duocuc.cl';password=$cuentasLocales.vendedor}|ConvertTo-Json)
 $historialVendedor=Invoke-RestMethod -Uri "$base/devoluciones" -Headers @{Authorization="Bearer $($vendedor.accessToken)"}
 if(@($historialVendedor|Where-Object{$_.solicitud -eq $state.devolucion}).Count -eq 0){throw 'El Vendedor no pudo consultar el historial completo.'}
+try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body (@{solicitudId=[guid]::NewGuid().ToString();linea=0;cantidad=1}|ConvertTo-Json)|Out-Null;throw 'El Cliente pudo registrar una devolución.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
+try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers @{Authorization="Bearer $($vendedor.accessToken)"} -ContentType 'application/json' -Body (@{solicitudId=[guid]::NewGuid().ToString();linea=0;cantidad=1}|ConvertTo-Json)|Out-Null;throw 'El Vendedor pudo registrar una devolución.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
+try{Invoke-RestMethod -Method Patch -Uri "$base/despachos/$($venta.id)/estado" -Headers @{Authorization="Bearer $($vendedor.accessToken)"} -ContentType 'application/json' -Body (@{estado='Preparando'}|ConvertTo-Json)|Out-Null;throw 'El Vendedor pudo cambiar el estado del despacho.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}
 $compraConCupon=@{solicitud=$state.solicitudCupon;entrega=@{nombre='Matías';apellidos='Prueba';correo=$state.correo;opcionEntrega='retiro';calle='';depto='';region='';comuna='';indicaciones=''};cupon='HYPE10';items=@(@{idProducto=$state.productoId;nombre='Producto oficial Matías';cantidad=2})}|ConvertTo-Json -Depth 6
 $ventaConCupon=Invoke-RestMethod -Method Post -Uri "$base/ventas" -Headers $clienteHeaders -ContentType 'application/json' -Body $compraConCupon
 $ventaCuponRepetida=Invoke-RestMethod -Method Post -Uri "$base/ventas" -Headers $clienteHeaders -ContentType 'application/json' -Body $compraConCupon
 if($ventaConCupon.subtotal -ne 20000 -or $ventaConCupon.descuento -ne 5000 -or $ventaConCupon.total -ne 15000 -or $ventaCuponRepetida.id -ne $ventaConCupon.id){throw 'Falló la compra con cupón o su reintento.'}
 $devolucionConCupon=@{solicitudId=$state.devolucionCupon;linea=0;cantidad=1}|ConvertTo-Json
-$montoCupon=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($ventaConCupon.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body $devolucionConCupon
-$montoCuponRepetido=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($ventaConCupon.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body $devolucionConCupon
+$montoCupon=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($ventaConCupon.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $devolucionConCupon
+$montoCuponRepetido=Invoke-RestMethod -Method Post -Uri "$base/ventas/$($ventaConCupon.id)/devoluciones" -Headers $adminHeaders -ContentType 'application/json' -Body $devolucionConCupon
 $stockConCupon=Invoke-RestMethod -Uri "$base/existencias/$($state.productoId)" -Headers $adminHeaders
 if($montoCupon.monto -ne 7500 -or $montoCuponRepetido.id -ne $montoCupon.id -or $stockConCupon.stock -ne 3){throw 'Falló el prorrateo de cupón o la idempotencia del segundo reembolso.'}
 Write-Host "Venta #$($venta.numero): bruto $($venta.total); devolución $($reembolso.monto); neto primario $($informe.ventasNetas). Cupón: reintegro $($montoCupon.monto); stock tras ambos casos $($stockConCupon.stock)."

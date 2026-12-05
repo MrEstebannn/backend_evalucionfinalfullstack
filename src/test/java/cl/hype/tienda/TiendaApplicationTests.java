@@ -66,6 +66,33 @@ class TiendaApplicationTests {
         http.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.paths").exists());
     }
 
+    @Test void restringeDevolucionesYCambiosDeDespachoAlAdministrador() throws Exception {
+        String admin = bearer(login("admin@duocuc.cl", "PruebaAdm42"));
+        String vendedor = bearer(login("vendedor@duocuc.cl", "PruebaVen42"));
+        String registro = """
+            {"run":"299999991","nombre":"Cliente","apellidos":"Prueba","correo":"roles-%s@example.cl",
+             "password":"PruebaCli42","tipo":"Administrador"}
+            """.formatted(UUID.randomUUID());
+        http.perform(post(BASE + "/usuarios/registro").contentType("application/json").content(registro))
+            .andExpect(status().isCreated());
+        String correo = json.readTree(registro).get("correo").asText();
+        String cliente = bearer(login(correo, "PruebaCli42"));
+        String devolucion = BASE + "/ventas/999/devoluciones";
+        String estado = "{\"estado\":\"Preparando\"}";
+        http.perform(post(devolucion).header("Authorization", vendedor).contentType("application/json").content("{}"))
+            .andExpect(status().isForbidden());
+        http.perform(post(devolucion).header("Authorization", cliente).contentType("application/json").content("{}"))
+            .andExpect(status().isForbidden());
+        http.perform(post(devolucion).header("Authorization", admin).contentType("application/json").content("{}"))
+            .andExpect(status().isNotFound());
+        http.perform(patch(BASE + "/despachos/999/estado").header("Authorization", vendedor).contentType("application/json").content(estado))
+            .andExpect(status().isForbidden());
+        http.perform(patch(BASE + "/despachos/999/estado").header("Authorization", cliente).contentType("application/json").content(estado))
+            .andExpect(status().isForbidden());
+        http.perform(patch(BASE + "/despachos/999/estado").header("Authorization", admin).contentType("application/json").content(estado))
+            .andExpect(status().isNotFound());
+    }
+
     @Test void elRegistroPublicoCreaClienteYProtegeElPanel() throws Exception {
         String datos = """
             {"run":"212345670","nombre":"Ana","apellidos":"Soto","correo":"ana@gmail.com",

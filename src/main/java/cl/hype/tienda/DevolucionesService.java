@@ -55,7 +55,7 @@ class DevolucionService {
   Devolucion d;
   try { d=preparar.preparar(id,s,run,personalAutorizado); }
   catch(org.springframework.dao.DataIntegrityViolationException e){d=devoluciones.findBySolicitud(s.solicitudId()).orElseThrow(()->e);}
-  if(d.ventaId!=id||d.linea!=s.linea()||d.cantidad!=s.cantidad()||!d.clienteRun.equals(run))throw new ResponseStatusException(HttpStatus.CONFLICT,"UUID reutilizado con otros datos");
+  if(d.ventaId!=id||d.linea!=s.linea()||d.cantidad!=s.cantidad())throw new ResponseStatusException(HttpStatus.CONFLICT,"UUID reutilizado con otros datos");
   if("Confirmada".equals(d.estado))return d;
   if("Rechazada".equals(d.estado))throw new ResponseStatusException(HttpStatus.CONFLICT,"La devolución fue rechazada previamente");
   UUID movimiento=UUID.nameUUIDFromBytes((s.solicitudId()+":"+s.linea()+":"+d.productoId).getBytes(StandardCharsets.UTF_8));
@@ -83,7 +83,7 @@ class DevolucionService {
   var previas=devoluciones.findByVentaIdAndLineaAndEstadoInOrderById(id,s.linea(),List.of("Pendiente","Confirmada"));int unidades=previas.stream().mapToInt(x->x.cantidad).sum();
   if(unidades+s.cantidad()>l.cantidad())throw new ResponseStatusException(HttpStatus.CONFLICT,"La cantidad supera el saldo devolvible");
   long netoLinea=netoLinea(v,s.linea());long monto=proporcion(netoLinea,unidades+s.cantidad(),l.cantidad())-proporcion(netoLinea,unidades,l.cantidad());
-  var d=new Devolucion();d.solicitud=s.solicitudId();d.ventaId=id;d.linea=s.linea();d.cantidad=s.cantidad();d.monto=monto;d.productoId=l.idProducto();d.reservaOriginal=UUID.fromString(v.solicitud());d.clienteRun=run;d.estado="Pendiente";return devoluciones.save(d);
+  var d=new Devolucion();d.solicitud=s.solicitudId();d.ventaId=id;d.linea=s.linea();d.cantidad=s.cantidad();d.monto=monto;d.productoId=l.idProducto();d.reservaOriginal=UUID.fromString(v.solicitud());d.clienteRun=v.clienteRun();d.estado="Pendiente";return devoluciones.save(d);
  }
  private long netoLinea(DevolucionService.Venta v,int index){
   long gross=v.items().stream().mapToLong(i->(long)i.precio()*i.cantidad()).sum();if(gross==0)return 0;
