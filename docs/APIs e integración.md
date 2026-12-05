@@ -71,3 +71,8 @@ Los cinco procesos de Millaray se ejecutan junto a los cinco de Esteban, los cin
 Una compra de academia sigue el recorrido React → Gateway → Ventas → catálogo de clases o planes. Ventas conserva el precio y los días confirmados en la línea. Inscripciones consulta la oferta publicada y los derechos vigentes para el RUN autenticado. Un bloqueo transaccional en la base de inscripciones serializa la asignación y la cancelación de cupos. El retiro conserva reservas confirmadas. Para reducir capacidad se retira la oferta y se crea otra.
 
 La compra comercial del caso oficial usa retiro, sin cupón, stock inicial 5 y dos unidades a $10.000. Al confirmar baja a 3. Devolver una unidad suma $10.000 de reembolso, deja stock 4 y lleva la venta neta a $10.000. Ejecuta [el caso oficial](PRUEBA_OFICIAL.md) sobre una base limpia y compáralo con el CSV. El recorrido [de academia](prueba-academia.mjs) verifica el reintento de pago, la conservación del último cupo, la cancelación, el carrito y noticias por Gateway.
+## Resultado comprobado en MySQL
+
+Motor MySQL Community Server 8.4.13. Los quince perfiles publicaron sus contratos Swagger. Sobre un esquema limpio, el caso principal generó la boleta 00000001 con un total de $20.000. Inventario pasó de 5 a 3 al comprar y a 4 al devolver una unidad. La devolución confirmó $10.000 y reportes calculó una venta neta de $10.000. El CSV devolvió 20000,10000,10000 en las columnas de ventas brutas, montos devueltos y ventas netas. Tras reiniciar MySQL y repetir ambos identificadores la boleta mantuvo los resultados.
+
+Las capturas de boleta, reportes y vendedor están en el [manual de usuario](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack/blob/main/docs/MANUAL.md).
