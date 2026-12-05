@@ -1,79 +1,67 @@
-# APIs e integración · Hype Academic
+# APIs e Integración · Hype Academic
 
-## Servicios y rutas públicas
+## Arquitectura y responsabilidades
 
-React llama a /api/v1 en Vite (5173). Vite reenvía al Gateway (8080), que traduce los alias y conserva el método, el cuerpo y el estado HTTP. Cada servicio Spring se ejecuta en su propio proceso y publica su contrato en /v3/api-docs y /swagger-ui/index.html.
+React se ejecuta en Vite (5173) y llama a /api/v1. Vite reenvía al Gateway (8080), que traduce los alias y conserva el método, el cuerpo y el estado HTTP. El Gateway es adicional a los quince procesos de negocio. No almacena datos. Cada proceso Spring Boot publica su contrato en /v3/api-docs y su interfaz en /swagger-ui/index.html.
 
-Servicio | Puerto | Contrato público y función
---- | --- | ---
-Autenticación | 8081 | /sesion/login, renovar, salir y me. Emite el JWT y renueva o revoca la sesión.
-Cuentas | 8083 | /sesion/registro y /cuentas. Registro público con rol Cliente y CRUD de cuentas desde el panel.
-Categorías | 8084 | /familias. Gestión de categorías y protección de las que tienen productos asociados.
-Productos | 8085 | /articulos. Fichas, variantes, precios, categorías y edición con control de versión.
-Inventario | 8086 | /existencias/{id} y /existencias/{id}/movimientos. Consulta, reservas, reposiciones y reintegros.
-Compra heredada | 8082 | /ventas. Compra y boletas mientras se desarrolla la parte comercial de Matías.
+| Servicio | Puerto | Responsable | Alias del Gateway | Datos que administra |
+| --- | --- | --- | --- | --- |
+| Identidad | 8081 | Esteban | sesion/login, renovar, salir, me | Sesiones, renovación y revocación de credenciales. Consulta la cuenta y sus roles. |
+| Cuentas | 8083 | Esteban | sesion/registro, cuentas | Datos de cuenta, credenciales y roles. |
+| Categorías | 8084 | Esteban | familias | Familias del catálogo. |
+| Productos | 8085 | Esteban | articulos | Fichas, precios y variantes del catálogo. |
+| Inventario | 8086 | Esteban | existencias | Stock, reservas, reposiciones y movimientos de reintegro. |
+| Ventas y boletas | 8082 | Matías | ventas | Órdenes, líneas, titular, importes confirmados e identificadores de compra. |
+| Devoluciones | 8087 | Matías | devoluciones, ventas/{id}/devoluciones | Solicitudes, cantidades y montos reintegrados por línea. |
+| Cupones | 8088 | Matías | cupones | Códigos, descuentos y vigencias. |
+| Despachos | 8089 | Matías | despachos | Modalidades, tarifas y estados de seguimiento. |
+| Reportes | 8090 | Matías | reportes, reportes/csv | Eventos y agregados de ventas y devoluciones por período. |
+| Clases de danza | 8091 | Millaray | agenda | Oferta, horarios, precios, capacidad y estado de publicación. |
+| Membresías | 8092 | Millaray | planes | Planes, beneficios, precios, vigencia y límites. Calcula las vigencias adquiridas a partir de las líneas pagadas de Ventas. |
+| Inscripciones | 8093 | Millaray | reservas | Reservas, titular, derecho de compra y cancelaciones. |
+| Carritos | 8094 | Millaray | cesta | Cesta y revisión por cuenta. |
+| Publicaciones | 8095 | Millaray | noticias | Borradores, texto, resumen, imagen y visibilidad. |
 
-### Identidad y permisos
+Esteban mantiene el Gateway. Los esquemas de identidad y comercio conservan las relaciones y los datos históricos. Los servicios de academia usan tablas propias y aceptan URLs JDBC específicas por proceso. Los permisos y los cuerpos de cada operación se describen en la [documentación de APIs](API.md).
 
-El JWT vive en memoria del navegador. La cookie HttpOnly rota por /api/v1/sesion y permite recuperar la cuenta después de una recarga. Los servicios consultan la identidad autenticada y comprueban el rol. El vendedor consulta el saldo. El administrador puede registrar movimientos desde el Gateway.
+## Compra, devolución y reporte
 
-### Persistencia y compatibilidad
+1. React identifica la compra con un UUID y conserva el identificador y la huella del pedido para reintentar tras una recarga. El Gateway lleva el checkout a Ventas, que valida la oferta y calcula los importes en el servidor.
+2. Ventas registra la orden y solicita la reserva de las líneas físicas a Inventario. Inventario verifica las existencias y registra el movimiento. Ventas confirma la boleta cuando termina la operación.
+3. El administrador registra la devolución por la ruta ventas/{id}/devoluciones. Devoluciones valida el saldo de la línea y solicita a Inventario el reintegro asociado a la reserva original.
+4. Reportes agrega la venta y el reintegro confirmados. El panel y la descarga CSV consultan el mismo período. El vendedor puede consultar la boleta y el administrador puede registrar el reintegro.
 
-Se conservan los esquemas de identidad y comercio. Cada proceso activa sus propios controladores. Las tablas compartidas mantienen las claves foráneas, las cuentas y los IDs anteriores. La compra llama a inventario por HTTP para reservar el lote. La ejecución local se verificó con H2 persistente. El proyecto también admite configuración JDBC para MySQL.
+Sobre una base limpia con **MySQL Community Server 8.4.13**, la boleta **00000001** registró dos unidades de **$10.000** con retiro y sin cupón.
 
-## Confirmación de una compra
+| Indicador | Inicio | Después de comprar | Después de devolver una unidad | Después de reiniciar MySQL y reintentar |
+| --- | ---: | ---: | ---: | ---: |
+| Stock | 5 | 3 | 4 | 4 |
+| Venta bruta | $0 | $20.000 | $20.000 | $20.000 |
+| Monto devuelto | $0 | $0 | $10.000 | $10.000 |
+| Venta neta | $0 | $20.000 | $10.000 | $10.000 |
 
-Paso | Qué ocurre
---- | ---
-1. Abrir la solicitud | React identifica el intento con un UUID. En la sesión de la pestaña conserva el identificador y una huella del pedido para reintentar tras una recarga.
-2. Preparar la orden | Ventas valida precios, entrega y cantidades, guarda los datos originales de las líneas y deja la orden en estado interno Reservando.
-3. Reservar inventario | La compra llama a POST /interno/inventario/reservas con credencial de servicio. Inventario bloquea los productos en orden, valida el stock y registra las cantidades como una sola transacción.
-4. Confirmar la boleta | Al confirmar la reserva, la orden pasa a Pagada. Una falta de stock rechaza la operación. Si se pierde una respuesta, se retoma la solicitud con el mismo UUID. El servidor revisa las confirmaciones pendientes cada 30 segundos.
+El CSV devolvió 20000, 10000 y 10000 en las columnas de venta bruta, devolución y venta neta. Los reintentos usaron los mismos identificadores de compra y devolución.
 
-### Ejemplo de reposición
+### Figura 1. Boleta del caso de compra y devolución con MySQL
 
-En el panel de stock crítico, un administrador suma 2 unidades a un artículo que tiene 5. React envía tipo REPOSICION, cantidad 2 y un UUID a POST /api/v1/existencias/{id}/movimientos. La respuesta incluye el ID del movimiento y saldoPosterior 7. Al repetir la misma solicitud, devuelve el mismo movimiento y conserva las 7 unidades.
+![Boleta 00000001 con $10.000 devueltos y una unidad disponible para devolución](boleta-caso-mysql.png)
 
-Prueba de interrupción en una instalación limpia. Se detuvo inventario con el artículo 101 en stock 12. La compra devolvió 503 y el stock permaneció en 12. Al reiniciar inventario, el servidor confirmó la boleta 00000002 y el stock bajó a 11. Dos reintentos recuperaron la misma boleta con stock 11.
+**Nota.** Captura real de Chrome con la cuenta administradora, después de recargar la boleta. Muestra $10.000 devueltos y una unidad física por devolver.
 
-### Datos y movimientos anteriores
+## Integración de la academia
 
-usuario y sesion conservan la cuenta y su sesión. categoria, producto y producto_tallas conservan el catálogo. orden y orden_items guardan la boleta. movimiento_stock conserva cantidades, tipo, UUID, referencia y saldo posterior cuando se conoce. Al arrancar por primera vez, la compra anterior reconstruye las reservas históricas sin tocar el stock. En la copia anterior, la boleta 00000004 siguió mostrando $20.000 y el artículo 111 conservó sus 3 unidades.
+Ventas consulta Clases o Membresías por identificador para confirmar el precio de la oferta. Para los planes guarda los días y el límite semanal de la línea adquirida. Inscripciones comprueba el derecho del titular y usa un bloqueo transaccional al asignar el cupo. Repetir la solicitud conserva la reserva y cancelar libera el cupo. Retirar una clase conserva las reservas confirmadas. Los límites semanales se calculan con el calendario de Santiago.
 
-### Integración pendiente de Matías y Millaray
+El invitado conserva la cesta local. Al entrar con una cuenta, se fusionan las líneas por variante y se conserva la mayor cantidad. La cesta autenticada usa GET, POST, PUT y DELETE. Publicaciones entrega solo artículos visibles al visitante y reserva la gestión de borradores al administrador.
 
-La devolución comercial se diseñó bajo POST /api/v1/ventas/{id}/devoluciones. Matías valida boleta, línea, cantidades y monto. Millaray conecta la pantalla y el reporte. El reintegro de inventario ya recibe la referencia al UUID de reserva y permite comprobar el saldo disponible.
+## Evidencia y reproducción
 
-## Pruebas y evidencia
+| Comprobación | Resultado |
+| --- | --- |
+| Spring Boot y MockMvc | 8 pruebas aprobadas. |
+| Gateway | 5 pruebas aprobadas de enrutamiento y transporte HTTP. |
+| Servicios en MySQL | 15 contratos Swagger comprobados y recorrido de compra, devolución, reintento y reinicio. |
+| Jasmine/Karma | 285 pruebas aprobadas con API simulada. |
+| Chrome con servicios reales | Boleta y CSV, publicaciones, cesta, reserva y cancelación, permisos y revisión de móvil y escritorio. |
 
-Prueba | Resultado
---- | ---
-Spring Boot / MockMvc | 6 de 6. Roles, registro, renovación, CRUD, compra y reversión, reintentos simultáneos y límite de reintegro.
-Gateway / HTTP | 3 de 3. Traducción, cabeceras de sesión, respuesta y verbos CRUD.
-Contratos en ejecución | 6 de 6. Cada uno de los cinco servicios de Esteban y el servicio de compra anterior publica sus rutas en un puerto distinto.
-Jasmine / Karma | 272 de 272. Cobertura de líneas 88,36 %, ramas 80,59 %, funciones 83,83 % y sentencias 86,34 %.
-Chrome / Playwright | 2 de 2. Compra con tres roles, recarga, boleta, CRUD desde el panel, reposición de stock y repetición del mismo movimiento.
-
-### Figura 1. Boleta de la tienda de danza
-
-![Figura 1. Boleta de la tienda de danza](boleta.png)
-
-Nota. Captura de referencia de la evaluación anterior. Los datos de prueba son ficticios. El recorrido se volvió a ejecutar contra los servicios de esta versión.
-
-### Reproducción en Windows
-
-Desde el backend, ejecutar iniciar.ps1. Desde el frontend, npm ci y npm run dev. El README indica cómo probar un servicio por separado, inspeccionar Swagger y reproducir las pruebas con las credenciales locales.
-
-## Procesos de la academia
-
-Los cinco procesos de Millaray se ejecutan junto a los cinco de Esteban, los cinco de Matías y el Gateway adicional. La [matriz REST](API.md) incluye sus puertos, propietarios funcionales y alias. Clases mantiene oferta, horarios y cupos máximos. Inscripciones mantiene cupos ocupados y cancelaciones. Membresías almacena y administra planes. La vigencia se obtiene de cada línea pagada de Ventas y queda determinada por su fecha y duración registrada. Retirar un plan conserva las vigencias ya adquiridas. Carritos separa cestas por RUN. Publicaciones conserva los borradores y artículos visibles.
-
-Una compra de academia sigue el recorrido React → Gateway → Ventas → catálogo de clases o planes. Ventas conserva el precio y los días confirmados en la línea. Inscripciones consulta la oferta publicada y los derechos vigentes para el RUN autenticado. Un bloqueo transaccional en la base de inscripciones serializa la asignación y la cancelación de cupos. El retiro conserva reservas confirmadas. Para reducir capacidad se retira la oferta y se crea otra.
-
-La compra comercial del caso oficial usa retiro, sin cupón, stock inicial 5 y dos unidades a $10.000. Al confirmar baja a 3. Devolver una unidad suma $10.000 de reembolso, deja stock 4 y lleva la venta neta a $10.000. Ejecuta [el caso oficial](PRUEBA_OFICIAL.md) sobre una base limpia y compáralo con el CSV. El recorrido [de academia](prueba-academia.mjs) verifica el reintento de pago, la conservación del último cupo, la cancelación, el carrito y noticias por Gateway.
-## Resultado comprobado en MySQL
-
-Motor MySQL Community Server 8.4.13. Los quince perfiles publicaron sus contratos Swagger. Sobre un esquema limpio, el caso principal generó la boleta 00000001 con un total de $20.000. Inventario pasó de 5 a 3 al comprar y a 4 al devolver una unidad. La devolución confirmó $10.000 y reportes calculó una venta neta de $10.000. El CSV devolvió 20000,10000,10000 en las columnas de ventas brutas, montos devueltos y ventas netas. Tras reiniciar MySQL y repetir ambos identificadores la boleta mantuvo los resultados.
-
-Las capturas de boleta, reportes y vendedor están en el [manual de usuario](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack/blob/main/docs/MANUAL.md).
-La vigencia de un plan usa los días y el límite semanal guardados al comprar. Las reservas activas se cuentan desde el lunes a las 00:00 de America/Santiago. Cancelar libera el cupo de la clase y recupera la disponibilidad del plan para la semana. Una clase pagada individualmente permite reservar su propia oferta. El carrito expone GET, POST, PUT y DELETE bajo el alias cesta.
+Los comandos de arranque y las credenciales de demostración están en el [README del backend](../README.md). El [caso oficial](PRUEBA_OFICIAL.md) permite reproducir la compra y la devolución. El [recorrido de academia](prueba-academia.mjs) comprueba los servicios reales. Las demás capturas y el desglose de pruebas están en el [manual de usuario](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack/blob/main/docs/MANUAL.md) y el [informe de cobertura](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack/blob/main/docs/COBERTURA.md).
