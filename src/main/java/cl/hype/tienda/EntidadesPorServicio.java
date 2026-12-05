@@ -5,6 +5,10 @@ import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
 
 @Configuration
 class EntidadesPorServicio {
+    @Bean @Profile("inscripciones")
+    PersistenceManagedTypes modeloInscripciones() {
+        return PersistenceManagedTypes.of(InscripcionAcademia.class.getName(), ControlCupos.class.getName());
+    }
     @Bean @Profile("membresias")
     PersistenceManagedTypes modeloPlanAcademia() {
         return PersistenceManagedTypes.of(PlanAcademia.class.getName(), Instalacion.class.getName());

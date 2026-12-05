@@ -75,6 +75,9 @@ class ClasesController {
     @Transactional
     Ficha editar(@PathVariable long id, @Valid @RequestBody Entrada entrada) {
         var entidad = buscar(id);
+        if (entrada.cupos() < entidad.cupos) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La capacidad vigente no puede reducirse. Retira la oferta y crea una nueva.");
+        }
         entidad.actualizar(entrada);
         return new Ficha(entidad);
     }

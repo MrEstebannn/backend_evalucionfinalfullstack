@@ -44,6 +44,7 @@ export function crearGateway(origenes) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const gateway = crearGateway({
+    inscripciones: process.env.INSCRIPCIONES_URL || 'http://127.0.0.1:8093',
     membresias: process.env.MEMBRESIAS_URL || 'http://127.0.0.1:8092',
     clases: process.env.CLASES_URL || 'http://127.0.0.1:8091',
     carritos: process.env.CARRITOS_URL || 'http://127.0.0.1:8094',

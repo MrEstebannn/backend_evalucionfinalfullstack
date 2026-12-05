@@ -44,7 +44,7 @@ class MembresiasPropiasController {
         }
         if (planes == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         Instant ahora = Instant.now();
-        return planes.stream().map(plan -> {
+        return planes.stream().filter(plan -> "plan".equals(plan.tipo())).map(plan -> {
             Instant hasta = plan.fecha().plus(plan.dias(), ChronoUnit.DAYS);
             return new Vigencia(plan.orden() + ":" + plan.linea(), plan.plan(), plan.nombre(), plan.fecha(), hasta, ahora.isBefore(hasta));
         }).toList();
