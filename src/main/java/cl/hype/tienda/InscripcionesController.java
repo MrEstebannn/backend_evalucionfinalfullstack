@@ -131,11 +131,26 @@ class InscripcionesController {
                 .body(new ParameterizedTypeReference<List<LecturaInternaVenta.PlanComprado>>() {});
             if (compras == null) throw noDisponible(null);
             Instant ahora = Instant.now();
-            return compras.stream()
-                .filter(c -> "clase".equals(c.tipo()) && c.plan() == clase
-                    || "plan".equals(c.tipo()) && ahora.isBefore(c.fecha().plus(c.dias(), ChronoUnit.DAYS)))
-                .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Necesitas una compra de esta clase o una membresía vigente."));
+            var compraClase = compras.stream().filter(c -> "clase".equals(c.tipo()) && c.plan() == clase).findFirst();
+            if (compraClase.isPresent()) return compraClase.get();
+
+            var planes = compras.stream().filter(c -> "plan".equals(c.tipo())
+                && ahora.isBefore(c.fecha().plus(c.dias(), ChronoUnit.DAYS))).toList();
+            if (planes.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Necesitas una compra de esta clase o una membresía vigente.");
+            }
+            var zona = java.time.ZoneId.of("America/Santiago");
+            var lunes = ahora.atZone(zona).toLocalDate().with(java.time.DayOfWeek.MONDAY);
+            var inicio = lunes.atStartOfDay(zona).toInstant();
+            for (var plan : planes) {
+                if (plan.reservasSemana() == 0) return plan;
+                long usadas = datos.createQuery(
+                    "select count(i) from InscripcionAcademia i where i.titular = :run and i.derecho = :derecho and i.fecha >= :inicio and i.cancelada = false",
+                    Long.class).setParameter("run", titular).setParameter("derecho", plan.orden() + ":" + plan.linea())
+                    .setParameter("inicio", inicio).getSingleResult();
+                if (usadas < plan.reservasSemana()) return plan;
+            }
+            throw conflicto("Alcanzaste el límite de reservas de tu membresía para esta semana.");
         } catch (RestClientException error) {
             throw noDisponible(error);
         }

@@ -28,11 +28,12 @@ class MembresiasController {
         @Min(1) @Max(999) int cupoMax,
         @NotBlank @Size(max = 120) String tituloItem,
         @Min(1) @Max(366) int dias,
+        @Min(0) @Max(99) Integer reservasSemana,
         boolean publicada) {}
 
-    record Ficha(Long id, String nombre, String descripcion, int precio, String unidad, String color, int cupoMax, String tituloItem, int dias, boolean publicada) {
+    record Ficha(Long id, String nombre, String descripcion, int precio, String unidad, String color, int cupoMax, String tituloItem, int dias, int reservasSemana, boolean publicada) {
         Ficha(PlanAcademia dato) {
-            this(dato.id, dato.nombre, dato.descripcion, dato.precio, dato.unidad, dato.color, dato.cupoMax, dato.tituloItem, dato.dias, dato.publicada);
+            this(dato.id, dato.nombre, dato.descripcion, dato.precio, dato.unidad, dato.color, dato.cupoMax, dato.tituloItem, dato.dias, dato.limiteSemanal(), dato.publicada);
         }
     }
 

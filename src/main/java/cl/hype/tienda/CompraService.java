@@ -93,6 +93,7 @@ class CompraService {
                     linea.tipoAcademia = item.tipoAcademia();
                     linea.idAcademia = item.idAcademia();
                     linea.diasAcademia = clase ? null : ficha.dias();
+                    linea.reservasSemanaAcademia = ficha.reservasSemana();
                     orden.items.add(linea);
                     orden.subtotal += (long) linea.precio * linea.cantidad;
                     continue;

@@ -62,7 +62,7 @@ class LecturaInternaVenta {
                         String clienteRun,List<LineaVenta> items){}
     private final Ordenes ordenes; private final byte[] clave;
     LecturaInternaVenta(Ordenes ordenes,@org.springframework.beans.factory.annotation.Value("${hype.clave-interna:}") String clave){this.ordenes=ordenes;this.clave=clave.getBytes(java.nio.charset.StandardCharsets.UTF_8);}
-    record PlanComprado(long orden, int linea, long plan, String tipo, String nombre, java.time.Instant fecha, int dias) {}
+    record PlanComprado(long orden, int linea, long plan, String tipo, String nombre, java.time.Instant fecha, int dias, int reservasSemana) {}
 
     @GetMapping("/interno/ventas/planes")
     List<PlanComprado> planes(@RequestParam String titular,
@@ -73,7 +73,8 @@ class LecturaInternaVenta {
             for (int indice = 0; indice < orden.items.size(); indice++) {
                 var item = orden.items.get(indice);
                 if (item.tipoAcademia != null && item.idAcademia != null) {
-                    compras.add(new PlanComprado(orden.id, indice, item.idAcademia, item.tipoAcademia, item.nombre, orden.fecha, item.diasAcademia == null ? 0 : item.diasAcademia));
+                    compras.add(new PlanComprado(orden.id, indice, item.idAcademia, item.tipoAcademia, item.nombre, orden.fecha, item.diasAcademia == null ? 0 : item.diasAcademia,
+                        item.reservasSemanaAcademia == null ? PlanAcademia.limiteOriginal(item.nombre) : item.reservasSemanaAcademia));
                 }
             }
         }

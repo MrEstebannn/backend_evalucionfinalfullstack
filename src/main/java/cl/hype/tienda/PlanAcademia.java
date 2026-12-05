@@ -31,6 +31,20 @@ class PlanAcademia {
 
     @Column(nullable = false)
     int dias;
+    Integer reservasSemana;
+
+    int limiteSemanal() {
+        return reservasSemana == null ? limiteOriginal(tituloItem) : reservasSemana;
+    }
+
+    static int limiteOriginal(String titulo) {
+        return switch (titulo == null ? "" : titulo) {
+            case "Membresía Básica" -> 2;
+            case "Membresía Estándar" -> 4;
+            case "Clase Suelta" -> 1;
+            default -> 0;
+        };
+    }
 
     boolean publicada;
 
@@ -43,6 +57,7 @@ class PlanAcademia {
         cupoMax = entrada.cupoMax();
         tituloItem = entrada.tituloItem();
         dias = entrada.dias();
+        reservasSemana = entrada.reservasSemana();
         publicada = entrada.publicada();
     }
 }

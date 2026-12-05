@@ -12,7 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 @Profile({"tienda", "integrado"})
 class CatalogoAcademiaVenta {
-    record Ficha(String nombre, String tituloItem, int precio, int cupos, int cupoMax, int dias) {}
+    record Ficha(String nombre, String tituloItem, int precio, int cupos, int cupoMax, int dias, Integer reservasSemana) {}
 
     private final RestClient clases;
     private final RestClient planes;

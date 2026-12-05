@@ -44,6 +44,7 @@ public class Orden {
         public String tipoAcademia;
         public Long idAcademia;
         public Integer diasAcademia;
+        public Integer reservasSemanaAcademia;
         public int precio;
         public int cantidad;
     }
