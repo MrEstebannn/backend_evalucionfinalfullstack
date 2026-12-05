@@ -5,7 +5,12 @@ const recursos = [
   { patron: /^cuentas(?:\/[0-9]+[0-9Kk])?$/, servicio: 'cuentas', interno: 'usuarios' },
   { patron: /^articulos(?:\/\d+)?$/, servicio: 'productos', interno: 'productos' },
   { patron: /^familias(?:\/\d+)?$/, servicio: 'categorias', interno: 'categorias' },
-  { patron: /^ventas(?:\/\d+(?:\/devoluciones)?)?$/, servicio: 'tienda', interno: 'ordenes' },
+  { patron: /^ventas\/\d+\/devoluciones$/, servicio: 'devoluciones', interno: 'ventas' },
+  { patron: /^devoluciones$/, servicio: 'devoluciones', interno: 'devoluciones' },
+  { patron: /^ventas(?:\/\d+)?$/, servicio: 'tienda', interno: 'ordenes' },
+  { patron: /^cupones(?:\/\d+|\/validaciones)?$/, servicio: 'cupones', interno: 'cupones' },
+  { patron: /^despachos(?:\/modalidades(?:\/\d+)?|\/validaciones|\/\d+\/estado)?$/, servicio: 'despachos', interno: 'despachos' },
+  { patron: /^reportes(?:\/csv)?$/, servicio: 'reportes', interno: 'reportes' },
 ];
 
 export function resolverRuta(url) {

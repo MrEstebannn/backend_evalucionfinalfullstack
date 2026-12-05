@@ -37,3 +37,15 @@ class InventarioController {
         return inventario.registrar(id, solicitud);
     }
 }
+
+@RestController @Profile("inventario")
+class MovimientoInternoController {
+    private final InventarioService inventario; private final byte[] clave;
+    MovimientoInternoController(InventarioService inventario,@org.springframework.beans.factory.annotation.Value("${hype.clave-interna:}") String clave){this.inventario=inventario;this.clave=clave.getBytes(java.nio.charset.StandardCharsets.UTF_8);}
+    @PostMapping("/interno/inventario/{id}/movimientos") MovimientoStock devolver(@PathVariable long id,
+      @RequestHeader(value="X-Hype-Servicio",defaultValue="") String credencial,@Valid @RequestBody InventarioService.Solicitud solicitud){
+      if(clave.length==0||!java.security.MessageDigest.isEqual(clave,credencial.getBytes(java.nio.charset.StandardCharsets.UTF_8)))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
+      if(solicitud.tipo()!=MovimientoStock.Tipo.DEVOLUCION)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Solo se aceptan devoluciones en esta ruta");
+      return inventario.registrar(id,solicitud);
+    }
+}

@@ -14,12 +14,26 @@ final class ReglasAcceso {
             .authorizeHttpRequests(r -> r
                 .requestMatchers("/error", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/interno/inventario/reservas").permitAll()
+                .requestMatchers(HttpMethod.POST, "/interno/inventario/reservas-historicas").permitAll()
+                .requestMatchers(HttpMethod.POST, "/interno/inventario/*/movimientos").permitAll()
+                .requestMatchers(HttpMethod.GET, "/interno/ventas/*").permitAll()
+                .requestMatchers(HttpMethod.POST, "/interno/despachos").permitAll()
                 .requestMatchers(HttpMethod.POST, api+"/auth/login", api+"/usuarios/registro", api+"/auth/renovar", api+"/auth/salir").permitAll()
                 .requestMatchers(HttpMethod.GET, api+"/auth/me").authenticated()
                 .requestMatchers(HttpMethod.GET, api+"/productos/**", api+"/categorias/**").permitAll()
                 .requestMatchers(HttpMethod.GET, api+"/inventario/*").hasAnyRole("Administrador","Vendedor")
                 .requestMatchers(HttpMethod.GET, api+"/ordenes/**").hasAnyRole("Administrador","Vendedor")
                 .requestMatchers(HttpMethod.POST, api+"/ordenes").access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager("isAnonymous() or hasAnyRole('Cliente','Administrador')"))
+                .requestMatchers(HttpMethod.POST, api+"/cupones/validaciones", api+"/despachos/validaciones").permitAll()
+                .requestMatchers(HttpMethod.GET, api+"/despachos/modalidades").permitAll()
+                .requestMatchers(HttpMethod.GET, api+"/despachos").hasAnyRole("Administrador","Vendedor")
+                .requestMatchers(HttpMethod.PATCH, api+"/despachos/*/estado").hasAnyRole("Administrador","Vendedor")
+                .requestMatchers(HttpMethod.GET, api+"/devoluciones").hasAnyRole("Administrador","Vendedor","Cliente")
+                .requestMatchers(HttpMethod.POST, api+"/ventas/*/devoluciones").hasAnyRole("Administrador","Vendedor","Cliente")
+                .requestMatchers(HttpMethod.GET, api+"/reportes/**").hasRole("Administrador")
+                .requestMatchers(HttpMethod.POST, api+"/reportes/**").hasRole("Administrador")
+                .requestMatchers(HttpMethod.GET, api+"/cupones/**", api+"/despachos/**").hasRole("Administrador")
+                .requestMatchers(api+"/cupones/**", api+"/despachos/**").hasRole("Administrador")
                 .requestMatchers(api+"/**").hasRole("Administrador").anyRequest().denyAll());
     }
 }

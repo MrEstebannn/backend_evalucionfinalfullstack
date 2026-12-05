@@ -9,7 +9,7 @@ interface Categorias extends JpaRepository<Categoria, Long> {
     Optional<Categoria> findByNombreIgnoreCase(String nombre);
 }
 
-@org.springframework.context.annotation.Profile({"tienda", "productos", "inventario", "integrado"})
+@org.springframework.context.annotation.Profile({"productos", "inventario", "integrado"})
 interface Productos extends JpaRepository<Producto, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Producto p where p.id = :id")

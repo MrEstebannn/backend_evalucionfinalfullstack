@@ -32,6 +32,18 @@ class InventarioService {
             lote.solicitud(), MovimientoStock.Tipo.RESERVA, cantidad, null)));
     }
 
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void importarHistorico(ReservasDeVenta.Historico lote) {
+        Map<Long,Integer> unidades = new TreeMap<>();
+        for (var linea : lote.lineas()) unidades.merge(linea.productoId(),linea.cantidad(),Math::addExact);
+        unidades.forEach((id,cantidad)->{
+            if(movimientos.findByProductoIdAndSolicitud(id,lote.solicitud()).isPresent())return;
+            var registro=new MovimientoStock();registro.productoId=id;registro.solicitud=lote.solicitud();
+            registro.tipo=MovimientoStock.Tipo.RESERVA;registro.cantidad=cantidad;registro.fecha=lote.fecha();
+            registro.saldoPosterior=productos.findById(id).map(p->p.stock).orElse(null);movimientos.save(registro);
+        });
+    }
+
     MovimientoStock registrar(long productoId, Solicitud cambio) {
         var producto = productos.bloquear(productoId).orElseThrow(CatalogoService::falta);
         var anterior = movimientos.findByProductoIdAndSolicitud(productoId, cambio.solicitud());

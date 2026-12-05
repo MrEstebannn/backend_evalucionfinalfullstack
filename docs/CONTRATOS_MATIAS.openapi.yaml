@@ -1,0 +1,156 @@
+openapi: 3.0.3
+info:
+  title: Hype Academic · Servicios comerciales de Matías
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+tags:
+  - name: Ventas
+  - name: Devoluciones
+  - name: Cupones
+  - name: Despachos
+  - name: Reportes
+paths:
+  /ventas:
+    post:
+      tags: [Ventas]
+      summary: Confirma una compra idempotente
+      description: solicitud (UUID) identifica la compra; repetirla devuelve la misma boleta y reserva.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              solicitud: 3f22c439-6a42-49cb-b9f4-e865c0729301
+              entrega: {nombre: Matías, apellidos: Soto, correo: matias@example.cl, opcionEntrega: retiro}
+              cupon: null
+              items: [{idProducto: 101, nombre: Producto prueba, cantidad: 2}]
+      responses:
+        '201':
+          description: Boleta confirmada o resultado recuperado por UUID
+          content:
+            application/json:
+              example:
+                id: 25
+                numero: '00000025'
+                estado: Pagada
+                subtotal: 20000
+                descuento: 0
+                envio: 0
+                total: 20000
+                items: [{idProducto: 101, nombre: Producto prueba, precio: 10000, cantidad: 2}]
+        '409': {description: Stock insuficiente, UUID conflictivo o venta rechazada}
+        '503': {description: Inventario, productos, cupones o despachos temporalmente no disponible; reintentar el mismo UUID}
+  /ventas/{id}/devoluciones:
+    post:
+      tags: [Devoluciones]
+      security: [{BearerAuth: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: {solicitudId: a0ba2acd-e1b2-4a17-adc2-b799a834cbe3, linea: 0, cantidad: 1}
+      responses:
+        '201':
+          description: Devolución aplicada una vez, reposición identificada por UUID determinista
+          content:
+            application/json:
+              example: {id: 8, solicitud: a0ba2acd-e1b2-4a17-adc2-b799a834cbe3, ventaId: 25, linea: 0, cantidad: 1, monto: 10000, estado: Confirmada}
+        '403': {description: El cliente no es dueño de la venta}
+        '409': {description: La línea no es física o supera el saldo devolvible}
+  /devoluciones:
+    get:
+      tags: [Devoluciones]
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {description: Historial completo para Administrador/Vendedor y propio para Cliente}
+  /cupones:
+    get:
+      tags: [Cupones]
+      security: [{BearerAuth: []}]
+      responses: {'200': {description: Lista administrable de cupones}}
+    post:
+      tags: [Cupones]
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: {codigo: MATIAS10, descuento: 1000, activo: true, vence: '2030-12-31'}
+      responses: {'201': {description: Cupón creado}}
+  /cupones/validaciones:
+    post:
+      tags: [Cupones]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: {codigo: HYPE10, subtotal: 20000}
+      responses:
+        '200':
+          description: Resultado de validación
+          content:
+            application/json:
+              example: {valido: true, descuento: 5000, motivo: Cupón aplicado}
+  /despachos/modalidades:
+    get:
+      tags: [Despachos]
+      responses:
+        '200':
+          description: Modalidades y tarifas vigentes
+          content:
+            application/json:
+              example: [{codigo: retiro, tarifa: 0, activa: true}, {codigo: domicilio, tarifa: 3990, activa: true}, {codigo: express, tarifa: 6990, activa: true}]
+  /despachos/validaciones:
+    post:
+      tags: [Despachos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: {modalidad: retiro, direccion: ''}
+      responses:
+        '200':
+          description: Precio de entrega validado
+          content:
+            application/json:
+              example: {valido: true, modalidad: retiro, tarifa: 0, motivo: Entrega disponible}
+  /despachos/{ventaId}/estado:
+    patch:
+      tags: [Despachos]
+      security: [{BearerAuth: []}]
+      parameters:
+        - {in: path, name: ventaId, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: {estado: En tránsito}
+      responses: {'200': {description: Seguimiento actualizado; conserva la tarifa histórica}}
+  /reportes:
+    get:
+      tags: [Reportes]
+      security: [{BearerAuth: []}]
+      parameters:
+        - {in: query, name: desde, required: true, schema: {type: string, format: date}}
+        - {in: query, name: hasta, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Totales confirmados del período
+          content:
+            application/json:
+              example: {desde: '2026-12-01', hasta: '2026-12-31', ventasBrutas: 20000, montosDevueltos: 10000, ventasNetas: 10000, cantidadDescuentos: 0, ordenesCanceladas: 0}
+  /reportes/csv:
+    get:
+      tags: [Reportes]
+      security: [{BearerAuth: []}]
+      parameters:
+        - {in: query, name: desde, required: true, schema: {type: string, format: date}}
+        - {in: query, name: hasta, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: CSV UTF-8 descargable, content: {text/csv: {schema: {type: string}}}}
+components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}

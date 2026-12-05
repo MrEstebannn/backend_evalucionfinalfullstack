@@ -23,7 +23,7 @@ class MovimientoStock {
     public Instant fecha;
 }
 
-@Profile({"inventario", "tienda", "integrado"})
+@Profile({"inventario", "integrado"})
 interface MovimientosStock extends JpaRepository<MovimientoStock, Long> {
     Optional<MovimientoStock> findByProductoIdAndSolicitud(long productoId, UUID solicitud);
 

@@ -11,10 +11,12 @@ import org.springframework.web.server.ResponseStatusException;
 class ConfirmacionVenta {
     private final Ordenes ordenes;
     private final ReservasDeVenta inventario;
+    private final RegistrarDespacho despacho;
 
-    ConfirmacionVenta(Ordenes ordenes, ReservasDeVenta inventario) {
+    ConfirmacionVenta(Ordenes ordenes, ReservasDeVenta inventario, RegistrarDespacho despacho) {
         this.ordenes = ordenes;
         this.inventario = inventario;
+        this.despacho = despacho;
     }
 
     @Transactional
@@ -25,6 +27,7 @@ class ConfirmacionVenta {
             .map(l -> new ReservasDeVenta.Linea(l.idProducto, l.cantidad)).toList();
         try {
             if (!lineas.isEmpty()) inventario.reservar(new ReservasDeVenta.Lote(orden.solicitud, lineas));
+            despacho.registrar(orden);
             orden.estado = "Pagada";
         } catch (ResponseStatusException e) {
             if (e.getStatusCode().value() != 409 && e.getStatusCode().value() != 404) throw e;

@@ -11,12 +11,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile({"tienda", "integrado"})
 class ReservasAnteriores implements ApplicationRunner {
     private final Ordenes ordenes;
-    private final MovimientosStock movimientos;
+    private final ReservasDeVenta inventario;
     private final Instalaciones instalaciones;
 
-    ReservasAnteriores(Ordenes ordenes, MovimientosStock movimientos, Instalaciones instalaciones) {
+    ReservasAnteriores(Ordenes ordenes, ReservasDeVenta inventario, Instalaciones instalaciones) {
         this.ordenes = ordenes;
-        this.movimientos = movimientos;
+        this.inventario = inventario;
         this.instalaciones = instalaciones;
     }
 
@@ -42,15 +42,7 @@ class ReservasAnteriores implements ApplicationRunner {
         for (var linea : orden.items) {
             if (linea.idProducto != null) cantidades.merge(linea.idProducto, linea.cantidad, Integer::sum);
         }
-        cantidades.forEach((id, cantidad) -> {
-            if (movimientos.findByProductoIdAndSolicitud(id, orden.solicitud).isPresent()) return;
-            var registro = new MovimientoStock();
-            registro.productoId = id;
-            registro.tipo = MovimientoStock.Tipo.RESERVA;
-            registro.solicitud = orden.solicitud;
-            registro.cantidad = cantidad;
-            registro.fecha = orden.fecha;
-            movimientos.save(registro);
-        });
+        if(!cantidades.isEmpty())inventario.importarHistorico(new ReservasDeVenta.Historico(orden.solicitud,orden.fecha,
+            cantidades.entrySet().stream().map(e->new ReservasDeVenta.Linea(e.getKey(),e.getValue())).toList()));
     }
 }

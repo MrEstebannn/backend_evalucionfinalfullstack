@@ -32,7 +32,26 @@ class EntidadesPorServicio {
 
     @Bean @Profile("tienda")
     PersistenceManagedTypes modeloVentas() {
-        return PersistenceManagedTypes.of(Producto.class.getName(), Categoria.class.getName(),
-            Orden.class.getName(), MovimientoStock.class.getName(), Instalacion.class.getName());
+        return PersistenceManagedTypes.of(Orden.class.getName(), Instalacion.class.getName());
+    }
+
+    @Bean @Profile("cupones")
+    PersistenceManagedTypes modeloCupones() {
+        return PersistenceManagedTypes.of(Cupon.class.getName());
+    }
+
+    @Bean @Profile("despachos")
+    PersistenceManagedTypes modeloDespachos() {
+        return PersistenceManagedTypes.of(ModalidadDespacho.class.getName(), Despacho.class.getName());
+    }
+
+    @Bean @Profile("devoluciones")
+    PersistenceManagedTypes modeloDevoluciones() {
+        return PersistenceManagedTypes.of(Devolucion.class.getName());
+    }
+
+    @Bean @Profile("reportes")
+    PersistenceManagedTypes modeloReportes() {
+        return PersistenceManagedTypes.of(EventoReporte.class.getName());
     }
 }

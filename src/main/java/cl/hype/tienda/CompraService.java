@@ -31,10 +31,12 @@ class CompraService {
         "Membresía Estándar", new Servicio(90000,50), "Membresía Premium", new Servicio(120000,50),
         "Clase Suelta", new Servicio(25000,20));
     private final Ordenes ordenes;
-    private final Productos productos;
-    CompraService(Ordenes ordenes, Productos productos) {
+    private final CatalogoVenta productos;
+    private final ReglasComerciales reglas;
+    CompraService(Ordenes ordenes, CatalogoVenta productos, ReglasComerciales reglas) {
         this.ordenes = ordenes;
         this.productos = productos;
+        this.reglas = reglas;
     }
 
     Orden preparar(Compra compra, org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal perfil) {
@@ -49,28 +51,21 @@ class CompraService {
         orden.estado = "Reservando";
         orden.fecha = Instant.now();
         orden.cliente = comprador(compra.entrega(), perfil);
-        orden.envio = switch (compra.entrega().opcionEntrega()) {
-            case "retiro" -> 0;
-            case "domicilio" -> 3990;
-            case "express" -> 6990;
-            default -> throw new ResponseStatusException(BAD_REQUEST, "Entrega desconocida");
-        };
-        if (orden.envio > 0 && (vacio(compra.entrega().calle()) || vacio(compra.entrega().region()) || vacio(compra.entrega().comuna())))
-            throw new ResponseStatusException(BAD_REQUEST, "Completa la dirección de entrega");
-        Map<Long,Producto> inventario = new HashMap<>();
+        orden.envio = reglas.tarifa(compra.entrega());
+        Map<Long,CatalogoVenta.Ficha> inventario = new HashMap<>();
         compra.items().stream().map(Item::idProducto).filter(Objects::nonNull).distinct().sorted()
-            .forEach(id -> inventario.put(id, productos.bloquear(id).orElseThrow(CatalogoService::falta)));
+            .forEach(id -> inventario.put(id, productos.obtener(id)));
         Map<String,Integer> cantidades = new HashMap<>();
         for (Item item : compra.items()) {
             Orden.Linea linea = new Orden.Linea();
             linea.cantidad = item.cantidad();
             if (item.idProducto() != null) {
-                Producto p = inventario.get(item.idProducto());
-                linea.idProducto = p.id;
+                CatalogoVenta.Ficha p = inventario.get(item.idProducto());
+                linea.idProducto = p.id();
                 linea.precio = p.precioFinal();
-                linea.nombre = p.nombre;
+                linea.nombre = p.nombre();
                 if (!vacio(item.talla())) {
-                    if (!p.tallas.contains(item.talla())) throw new ResponseStatusException(BAD_REQUEST, "Talla inválida");
+                    if (p.tallas()==null || !p.tallas().contains(item.talla())) throw new ResponseStatusException(BAD_REQUEST, "Talla inválida");
                     linea.nombre += " (Talla " + item.talla() + ")";
                 }
             } else {
@@ -83,11 +78,7 @@ class CompraService {
             orden.items.add(linea);
             orden.subtotal += (long) linea.precio * linea.cantidad;
         }
-        if (!vacio(compra.cupon())) {
-            if (!Set.of("HYPE10","DESCUENTO10","SEPTIEMBRE10").contains(compra.cupon()))
-                throw new ResponseStatusException(BAD_REQUEST, "Cupón inválido");
-            orden.descuento = Math.min(5000, orden.subtotal);
-        }
+        if (!vacio(compra.cupon())) orden.descuento = reglas.descuento(compra.cupon(),orden.subtotal);
         orden.total = orden.subtotal - orden.descuento + orden.envio;
         return ordenes.save(orden);
     }

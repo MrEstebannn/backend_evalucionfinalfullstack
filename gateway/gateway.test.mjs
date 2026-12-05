@@ -20,7 +20,12 @@ test('resuelve los alias públicos y conserva el recurso y la consulta', () => {
     ['cuentas/12345678K', 'cuentas', 'usuarios/12345678K'],
     ['articulos/5', 'productos', 'productos/5'],
     ['familias', 'categorias', 'categorias'],
-    ['ventas/2/devoluciones', 'tienda', 'ordenes/2/devoluciones'],
+    ['ventas/2/devoluciones', 'devoluciones', 'ventas/2/devoluciones'],
+    ['ventas', 'tienda', 'ordenes'],
+    ['devoluciones', 'devoluciones', 'devoluciones'],
+    ['cupones/validaciones', 'cupones', 'cupones/validaciones'],
+    ['despachos/modalidades', 'despachos', 'despachos/modalidades'],
+    ['reportes/csv', 'reportes', 'reportes/csv'],
   ]) {
     assert.deepEqual(resolverRuta('/api/v1/' + alias + '?pagina=1'),
       { servicio, ruta: '/api/v1/' + ruta + '?pagina=1' });

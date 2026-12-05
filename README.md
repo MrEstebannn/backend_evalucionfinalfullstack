@@ -20,9 +20,13 @@ El lanzador reconoce el JDK de Android Studio, compila con Maven Wrapper e inici
 | Categorías | 8084 | Catálogo de familias y validación al eliminar una categoría en uso |
 | Productos | 8085 | Fichas, precios, variantes y edición del catálogo |
 | Inventario | 8086 | Existencias, reservas, reposiciones y control de cantidades reintegradas |
-| Tienda anterior | 8082 | Compra transaccional, órdenes y consulta de boletas |
+| Ventas y boletas | 8082 | Conserva órdenes históricas; consulta Productos, Cupones, Despachos e Inventario por HTTP |
+| Devoluciones | 8087 | Reintegros idempotentes y consulta de historial por rol |
+| Cupones | 8088 | Validación y administración de descuentos |
+| Despachos | 8089 | Modalidades, tarifas históricas y seguimiento |
+| Reportes | 8090 | Agregados de ventas/devoluciones y CSV |
 
-En cada puerto Spring puedes abrir /swagger-ui/index.html y /v3/api-docs. Para arrancar un proceso por separado, por ejemplo inventario, ejecuta `.\iniciar.ps1 -Servicio inventario`. Las opciones son identidad, cuentas, categorias, productos, inventario, tienda y gateway. Para una instalación nueva, usa primero el arranque completo que carga las categorías antes que sus productos. Los servicios con operaciones restringidas validan el Bearer contra identidad. El registro de clientes pasa por cuentas.
+En cada puerto Spring puedes abrir /swagger-ui/index.html y /v3/api-docs. Para arrancar un proceso por separado, por ejemplo inventario, ejecuta `.\iniciar.ps1 -Servicio inventario`. Las opciones son identidad, cuentas, categorias, productos, inventario, tienda, devoluciones, cupones, despachos, reportes y gateway. Para una instalación nueva, usa primero el arranque completo que carga las categorías antes que sus productos. Cada perfil corre en un proceso separado desde el mismo JAR. Inicia el conjunto completo para que compra tenga Cupones y Despachos disponibles. Los servicios protegidos validan Bearer contra identidad.
 
 ## Datos y credenciales
 
@@ -40,9 +44,14 @@ Para MySQL, compose.yaml inicia un servidor local en 3307 con la variable DB_PAS
 | articulos | Productos | productos |
 | familias | Categorías | categorias |
 | existencias | Inventario | inventario |
-| ventas | Tienda anterior | ordenes |
+| ventas | Ventas | ordenes |
+| ventas/{id}/devoluciones | Devoluciones | ventas/{id}/devoluciones |
+| devoluciones | Devoluciones | devoluciones |
+| cupones | Cupones | cupones |
+| despachos | Despachos | despachos |
+| reportes | Reportes | reportes |
 
-Las llamadas de tienda con Bearer se validan con el perfil vigente en identidad. El comprador queda registrado como una copia de sus datos en la boleta. La cookie HttpOnly tiene el path /api/v1/sesion. En HTTPS configura COOKIE_SECURE=true.
+Las llamadas comerciales con Bearer se validan con el perfil vigente en identidad. El comprador queda registrado como una copia de sus datos en la boleta. La cookie HttpOnly tiene el path /api/v1/sesion. En HTTPS configura COOKIE_SECURE=true. La ruta concreta de devoluciones se enruta antes del alias general ventas.
 
 ## Inventario y boletas anteriores
 
@@ -65,4 +74,4 @@ Las pruebas Maven usan el perfil integrado con H2 en memoria. Las del Gateway pr
 
 Esteban mantiene sus cinco servicios y el Gateway. Matías desarrolla ventas, devoluciones, cupones, despachos y reportes. Millaray desarrolla clases, membresías, inscripciones, carritos y publicaciones. Millaray cierra los cinco documentos y los README con las pruebas y contratos entregados por el equipo.
 
-El [informe de integración](docs/APIs%20e%20integraci%C3%B3n.pdf) tiene una [versión editable](docs/APIs%20e%20integraci%C3%B3n.md). El ERS se conserva en el frontend. El contrato reservado para Matías y Millaray es POST /api/v1/ventas/{id}/devoluciones. El adaptador React recibe la línea original, la cantidad y el UUID estable de la solicitud.
+El [informe de integración](docs/APIs%20e%20integraci%C3%B3n.pdf) tiene una [versión editable](docs/APIs%20e%20integraci%C3%B3n.md). El ERS se conserva en el frontend. Matías desarrolla los cinco servicios comerciales. Sus contratos y ejemplos están en [OpenAPI](docs/CONTRATOS_MATIAS.openapi.yaml); la carga MySQL está en [matias-init.sql](database/matias-init.sql), y el [caso oficial](docs/PRUEBA_OFICIAL.md) incluye compra, reintentos, devolución e informe tras reiniciar. Las bases independientes se configuran mediante CUPONES_DB_URL, DESPACHOS_DB_URL, DEVOLUCIONES_DB_URL y REPORTES_DB_URL. El histórico de boletas sigue en TIENDA_DB_URL.

@@ -23,7 +23,7 @@ export function crearGateway(origenes) {
       method: entrada.method, headers, timeout: 15000,
     }, interna => {
       const cabeceras = {};
-      for (const nombre of ['content-type', 'set-cookie', 'cache-control', 'www-authenticate']) {
+      for (const nombre of ['content-type', 'content-disposition', 'set-cookie', 'cache-control', 'www-authenticate']) {
         if (interna.headers[nombre]) cabeceras[nombre] = interna.headers[nombre];
       }
       salida.writeHead(interna.statusCode, cabeceras);
@@ -50,6 +50,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     productos: process.env.PRODUCTOS_URL || 'http://127.0.0.1:8085',
     inventario: process.env.INVENTARIO_URL || 'http://127.0.0.1:8086',
     tienda: process.env.TIENDA_URL || 'http://127.0.0.1:8082',
+    devoluciones: process.env.DEVOLUCIONES_URL || 'http://127.0.0.1:8087',
+    cupones: process.env.CUPONES_URL || 'http://127.0.0.1:8088',
+    despachos: process.env.DESPACHOS_URL || 'http://127.0.0.1:8089',
+    reportes: process.env.REPORTES_URL || 'http://127.0.0.1:8090',
   });
   gateway.listen(Number(process.env.GATEWAY_PORT || 8080), '127.0.0.1');
 }
