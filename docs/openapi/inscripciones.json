@@ -1,0 +1,306 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Hype Academic · hype-inscripciones",
+    "description": "Catálogo, compras y gestión de la academia de danza.",
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8093",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "JWT": []
+    }
+  ],
+  "paths": {
+    "/api/v1/inscripciones/propias": {
+      "get": {
+        "tags": [
+          "inscripciones-controller"
+        ],
+        "operationId": "propias",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Confirmacion"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inscripciones-controller"
+        ],
+        "operationId": "reservar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Confirmacion"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inscripciones/compra-interna": {
+      "post": {
+        "tags": [
+          "inscripciones-controller"
+        ],
+        "operationId": "reservarCompra",
+        "parameters": [
+          {
+            "name": "X-Hype-Servicio",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompraDirecta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Confirmacion"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inscripciones/gestion": {
+      "get": {
+        "tags": [
+          "inscripciones-controller"
+        ],
+        "operationId": "gestion",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Confirmacion"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inscripciones/propias/{solicitud}": {
+      "delete": {
+        "tags": [
+          "inscripciones-controller"
+        ],
+        "operationId": "cancelar",
+        "parameters": [
+          {
+            "name": "solicitud",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Entrada": {
+        "type": "object",
+        "properties": {
+          "solicitud": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clase": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "solicitud"
+        ]
+      },
+      "Confirmacion": {
+        "type": "object",
+        "properties": {
+          "solicitud": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clase": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nombreClase": {
+            "type": "string"
+          },
+          "titular": {
+            "type": "string"
+          },
+          "derecho": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelada": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CompraDirecta": {
+        "type": "object",
+        "properties": {
+          "solicitud": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clase": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "titular": {
+            "type": "string",
+            "minLength": 1
+          },
+          "orden": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "solicitud",
+          "titular"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "JWT": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
