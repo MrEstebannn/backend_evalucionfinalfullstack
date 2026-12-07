@@ -25,13 +25,24 @@ class Cupon {
 @Component @Profile("cupones")
 class SemillaCupones implements org.springframework.boot.ApplicationRunner {
     private final Cupones repo;
-    SemillaCupones(Cupones repo){this.repo=repo;}
+    private final EntityManager datos;
+    SemillaCupones(Cupones repo, EntityManager datos) {
+        this.repo = repo;
+        this.datos = datos;
+    }
+    @org.springframework.transaction.annotation.Transactional
     public void run(org.springframework.boot.ApplicationArguments args){
-        seed("HYPE10",5000,true,LocalDate.of(2030,12,31));
-        seed("DESCUENTO10",5000,true,LocalDate.of(2030,12,31));
-        seed("SEPTIEMBRE10",5000,true,LocalDate.of(2030,12,31));
-        seed("VENCIDO",5000,true,LocalDate.of(2020,1,1));
-        seed("INACTIVO",5000,false,LocalDate.of(2030,12,31));
+        if (datos.find(Instalacion.class, "cupones") != null) return;
+        if (repo.count() == 0) {
+            seed("HYPE10",5000,true,LocalDate.of(2030,12,31));
+            seed("DESCUENTO10",5000,true,LocalDate.of(2030,12,31));
+            seed("SEPTIEMBRE10",5000,true,LocalDate.of(2030,12,31));
+            seed("VENCIDO",5000,true,LocalDate.of(2020,1,1));
+            seed("INACTIVO",5000,false,LocalDate.of(2030,12,31));
+        }
+        var marca = new Instalacion();
+        marca.nombre = "cupones";
+        datos.persist(marca);
     }
     private void seed(String codigo,long descuento,boolean activo,LocalDate vence){if(repo.findByCodigoIgnoreCase(codigo).isEmpty()){var c=new Cupon();c.codigo=codigo;c.descuento=descuento;c.activo=activo;c.vence=vence;repo.save(c);}}
 }

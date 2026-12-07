@@ -57,7 +57,7 @@ class EntidadesPorServicio {
 
     @Bean @Profile("cupones")
     PersistenceManagedTypes modeloCupones() {
-        return PersistenceManagedTypes.of(Cupon.class.getName());
+        return PersistenceManagedTypes.of(Cupon.class.getName(), Instalacion.class.getName());
     }
 
     @Bean @Profile("despachos")
