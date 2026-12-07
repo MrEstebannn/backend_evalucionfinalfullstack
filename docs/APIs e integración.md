@@ -69,3 +69,11 @@ Los comandos de arranque y las credenciales de demostración están en el [READM
 En una compra directa de clase, Inscripciones confirma el cupo con el UUID de la orden antes de que Ventas marque la boleta como Pagada. Una plaza ocupada rechaza la compra con 409. El checkout procesa una clase por orden y conserva el identificador en los reintentos.
 
 La comprobación de cierre con H2 persistente envió en paralelo dos compras directas de una clase de un cupo a $5.000. Una devolvió 201 con boleta Pagada y una inscripción. La segunda devolvió 409. Repetir el UUID de la compra confirmada conservó la misma boleta y plaza. Tras eliminar INACTIVO se reinició solo Cupones y el código continuó ausente.
+
+## Modelo de datos
+
+### Figura 2. Relaciones de datos entre servicios
+
+![Figura 2. Relaciones de datos entre servicios](figuras/modelo-datos.png)
+
+**Nota.** Las líneas continuas indican relaciones JPA. Las líneas discontinuas representan referencias por identificador entre servicios.
