@@ -51,12 +51,16 @@ class CompraService {
             if (!titular.equals(previa.get().cliente.run)) throw new ResponseStatusException(CONFLICT);
             return previa.get();
         }
+        var directas = compra.items().stream().filter(item -> "clase".equals(item.tipoAcademia())).toList();
+        if (!directas.isEmpty() && (compra.items().size() != 1 || directas.getFirst().cantidad() != 1)) {
+            throw new ResponseStatusException(BAD_REQUEST, "Compra una clase por separado para confirmar su cupo.");
+        }
         Orden orden = new Orden();
         orden.solicitud = compra.solicitud();
         orden.estado = "Reservando";
         orden.fecha = Instant.now();
         orden.cliente = comprador(compra.entrega(), perfil);
-        orden.envio = reglas.tarifa(compra.entrega());
+        orden.envio = directas.isEmpty() ? reglas.tarifa(compra.entrega()) : 0;
         Map<Long,CatalogoVenta.Ficha> inventario = new HashMap<>();
         compra.items().stream().map(Item::idProducto).filter(Objects::nonNull).distinct().sorted()
             .forEach(id -> inventario.put(id, productos.obtener(id)));

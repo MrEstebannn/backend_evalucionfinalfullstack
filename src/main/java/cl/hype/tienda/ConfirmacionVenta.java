@@ -12,8 +12,10 @@ class ConfirmacionVenta {
     private final Ordenes ordenes;
     private final ReservasDeVenta inventario;
     private final RegistrarDespacho despacho;
+    private final ReservaCompraClase clases;
 
-    ConfirmacionVenta(Ordenes ordenes, ReservasDeVenta inventario, RegistrarDespacho despacho) {
+    ConfirmacionVenta(Ordenes ordenes, ReservasDeVenta inventario, RegistrarDespacho despacho, ReservaCompraClase clases) {
+        this.clases = clases;
         this.ordenes = ordenes;
         this.inventario = inventario;
         this.despacho = despacho;
@@ -27,7 +29,9 @@ class ConfirmacionVenta {
             .map(l -> new ReservasDeVenta.Linea(l.idProducto, l.cantidad)).toList();
         try {
             if (!lineas.isEmpty()) inventario.reservar(new ReservasDeVenta.Lote(orden.solicitud, lineas));
-            despacho.registrar(orden);
+            var directa = orden.items.stream().filter(linea -> "clase".equals(linea.tipoAcademia)).findFirst();
+            if (directa.isPresent()) clases.reservar(orden, directa.get().idAcademia);
+            else despacho.registrar(orden);
             orden.estado = "Pagada";
         } catch (ResponseStatusException e) {
             if (e.getStatusCode().value() != 409 && e.getStatusCode().value() != 404) throw e;

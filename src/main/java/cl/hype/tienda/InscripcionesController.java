@@ -29,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 class InscripcionesController {
     record Entrada(@NotNull UUID solicitud, @Positive long clase) {}
     record Oferta(String nombre, int cupos) {}
+    record CompraDirecta(@NotNull UUID solicitud, @Positive long clase, @NotBlank String titular, @Positive long orden) {}
     record Confirmacion(UUID solicitud, long clase, String nombreClase, String titular,
                         String derecho, Instant fecha, boolean cancelada) {
         Confirmacion(InscripcionAcademia dato) {
@@ -89,6 +90,40 @@ class InscripcionesController {
         reserva.nombreClase = oferta.nombre();
         reserva.titular = titular;
         reserva.derecho = derecho.orden() + ":" + derecho.linea();
+        reserva.fecha = Instant.now();
+        datos.persist(reserva);
+        return new Confirmacion(reserva);
+    }
+
+    @PostMapping("/compra-interna")
+    @Transactional
+    Confirmacion reservarCompra(@RequestHeader(value = "X-Hype-Servicio", defaultValue = "") String credencial,
+                                 @Valid @RequestBody CompraDirecta compra) {
+        var caracteres = java.nio.charset.StandardCharsets.UTF_8;
+        if (clave.isBlank() || !java.security.MessageDigest.isEqual(clave.getBytes(caracteres), credencial.getBytes(caracteres))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        bloquearCupos();
+        String derecho = compra.orden() + ":0";
+        var anterior = datos.find(InscripcionAcademia.class, compra.solicitud());
+        if (anterior != null) {
+            if (anterior.clase != compra.clase() || !anterior.titular.equals(compra.titular()) || !anterior.derecho.equals(derecho)) {
+                throw conflicto("Identificador de compra ya utilizado.");
+            }
+            return new Confirmacion(anterior);
+        }
+        var oferta = consultarOferta(compra.clase());
+        var activas = datos.createQuery("select i from InscripcionAcademia i where i.clase = :clase and i.cancelada = false", InscripcionAcademia.class)
+            .setParameter("clase", compra.clase()).getResultList();
+        if (activas.size() >= oferta.cupos() || activas.stream().anyMatch(i -> i.titular.equals(compra.titular()))) {
+            throw conflicto("La clase está llena o ya tienes una inscripción activa.");
+        }
+        var reserva = new InscripcionAcademia();
+        reserva.solicitud = compra.solicitud();
+        reserva.clase = compra.clase();
+        reserva.nombreClase = oferta.nombre();
+        reserva.titular = compra.titular();
+        reserva.derecho = derecho;
         reserva.fecha = Instant.now();
         datos.persist(reserva);
         return new Confirmacion(reserva);
