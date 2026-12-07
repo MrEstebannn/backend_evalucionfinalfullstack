@@ -25,14 +25,19 @@ El lanzador reconoce el JDK de Android Studio, compila con Maven Wrapper e inici
 | Cupones | 8088 | Validación y administración de descuentos |
 | Despachos | 8089 | Modalidades, tarifas históricas y seguimiento |
 | Reportes | 8090 | Agregados de ventas/devoluciones y CSV |
+| Clases | 8091 | Oferta, horarios y capacidad |
+| Membresías | 8092 | Planes y vigencias de las compras |
+| Inscripciones | 8093 | Cupos, reservas y cancelaciones |
+| Carritos | 8094 | Cesta persistente por cliente |
+| Publicaciones | 8095 | Noticias y borradores |
 
-En cada puerto Spring puedes abrir /swagger-ui/index.html y /v3/api-docs. Para arrancar un proceso por separado, por ejemplo inventario, ejecuta `.\iniciar.ps1 -Servicio inventario`. Las opciones son identidad, cuentas, categorias, productos, inventario, tienda, devoluciones, cupones, despachos, reportes y gateway. Para una instalación nueva, usa primero el arranque completo que carga las categorías antes que sus productos. Cada perfil corre en un proceso separado desde el mismo JAR. Inicia el conjunto completo para que compra tenga Cupones y Despachos disponibles. Los servicios protegidos validan Bearer contra identidad.
+En cada puerto Spring puedes abrir /swagger-ui/index.html y /v3/api-docs. Para arrancar un proceso por separado, por ejemplo inventario, ejecuta `.\iniciar.ps1 -Servicio inventario`. Las opciones son identidad, cuentas, categorias, productos, inventario, tienda, devoluciones, cupones, despachos, reportes, clases, membresias, inscripciones, carritos, publicaciones y gateway. Para una instalación nueva, usa primero el arranque completo que carga las categorías antes que sus productos. Cada perfil corre en un proceso separado desde el mismo JAR. Inicia el conjunto completo para que compra tenga Cupones y Despachos disponibles. Los servicios protegidos validan Bearer contra identidad.
 
 ## Datos y credenciales
 
-Por defecto se crean dos bases H2 persistentes en data/. Identidad y cuentas comparten el esquema de identidad. Categorías, productos, inventario y la compra anterior comparten el esquema comercial de la evaluación 3. H2 usa modo AUTO_SERVER de acceso local. El esquema compartido conserva las claves foráneas y los datos anteriores. La compra guarda primero su solicitud y llama a inventario por HTTP. La reserva completa y sus movimientos se confirman juntos en la transacción del servicio de inventario. El catálogo se inicializa una vez. El lanzador local guarda allí las claves iniciales del administrador y del vendedor. Usa admin@duoc.cl o vendedor@duoc.cl según el rol. El registro público crea una cuenta Cliente. Los archivos de data/ quedan excluidos de Git.
+Por defecto los servicios crean bases H2 persistentes en data/. Identidad y cuentas comparten el esquema de identidad. Categorías, productos, inventario y la compra anterior comparten el esquema comercial de la evaluación 3. H2 usa modo AUTO_SERVER de acceso local. El esquema compartido conserva las claves foráneas y los datos anteriores. La compra guarda primero su solicitud y llama a inventario por HTTP. La reserva completa y sus movimientos se confirman juntos en la transacción del servicio de inventario. El catálogo se inicializa una vez. El lanzador local guarda allí las claves iniciales del administrador y del vendedor. Usa admin@duoc.cl o vendedor@duoc.cl según el rol. El registro público crea una cuenta Cliente. Los archivos de data/ quedan excluidos de Git.
 
-Para MySQL, compose.yaml inicia un servidor local en 3307 con la variable DB_PASSWORD. Define DB_USER y las URLs JDBC con IDENTIDAD_DB_URL y TIENDA_DB_URL si usas dos esquemas existentes. DB_URL permite reutilizar un esquema MySQL compartido de la evaluación 3. El lanzador también reconoce el archivo local data/mysql-local.json de esa instalación. La verificación documentada de esta versión usa H2.
+Para MySQL, compose.yaml inicia un servidor local en 3307 con la variable DB_PASSWORD. Define DB_USER y las URLs JDBC con IDENTIDAD_DB_URL y TIENDA_DB_URL si usas dos esquemas existentes. DB_URL permite reutilizar un esquema MySQL compartido de la evaluación 3. El lanzador también reconoce el archivo local data/mysql-local.json de esa instalación. Las pruebas Spring usan H2. El informe de integración incluye el recorrido de compra y devolución en MySQL 8.4.13, con reintento después de reiniciar.
 
 ## Contrato del Gateway
 
@@ -50,6 +55,11 @@ Para MySQL, compose.yaml inicia un servidor local en 3307 con la variable DB_PAS
 | cupones | Cupones | cupones |
 | despachos | Despachos | despachos |
 | reportes | Reportes | reportes |
+| agenda | Clases | clases |
+| planes | Membresías | membresias |
+| reservas | Inscripciones | inscripciones |
+| cesta | Carritos | carritos |
+| noticias | Publicaciones | publicaciones |
 
 Las llamadas comerciales con Bearer se validan con el perfil vigente en identidad. El comprador queda registrado como una copia de sus datos en la boleta. La cookie HttpOnly tiene el path /api/v1/sesion. En HTTPS configura COOKIE_SECURE=true. La ruta concreta de devoluciones se enruta antes del alias general ventas.
 
