@@ -29,3 +29,24 @@ React usa /api/v1 en el Gateway local (8080). Cada puerto publica /swagger-ui/in
 - El contrato de noticias usa título, resumen, imagen, texto y estado publicado. Las respuestas y la demostración están en [Publicaciones](PUBLICACIONES.md).
 
 Las entradas inválidas devuelven 400. Las rutas protegidas devuelven 401 o 403 según sesión y permisos. Las dependencias internas caídas pueden devolver 503. Las rutas se verifican con `node --test gateway/servicios.local.test.mjs` sobre el entorno arrancado.
+## Contratos descargables
+
+- [identidad](openapi/identidad.json)
+- [tienda](openapi/tienda.json)
+- [cuentas](openapi/cuentas.json)
+- [categorias](openapi/categorias.json)
+- [productos](openapi/productos.json)
+- [inventario](openapi/inventario.json)
+- [devoluciones](openapi/devoluciones.json)
+- [cupones](openapi/cupones.json)
+- [despachos](openapi/despachos.json)
+- [reportes](openapi/reportes.json)
+- [clases](openapi/clases.json)
+- [membresias](openapi/membresias.json)
+- [inscripciones](openapi/inscripciones.json)
+- [carritos](openapi/carritos.json)
+- [publicaciones](openapi/publicaciones.json)
+
+Regenera los contratos con node docs/exportar-openapi.mjs con los servicios locales activos.
+
+La compra directa de una clase usa POST ventas y requiere una clase de una unidad por orden. Devuelve 201 con boleta pagada si Inscripciones confirma el cupo; una clase llena devuelve 409. La ruta interna de inscripción no se publica en el Gateway.

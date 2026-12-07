@@ -86,6 +86,36 @@ await api('cesta/propio', { method: 'PUT', token: cliente.token, body: inicial, 
 const baja = await api('cesta/propio/lineas/demostracion?revision=' + cesta.revision, { method: 'DELETE', token: nuevaSesion });
 assert.equal(baja.items.length, 0);
 
+const taller = await api('agenda', {
+  method: 'POST', status: 201, token: admin,
+  body: { nombre: 'Compra directa de prueba', estilo: 'Ballet', imagen: '/img/foto-ballet.jpg', horario: 'Sábado 12:00', duracion: 60, cupos: 1, precio: 5000, color: '#ec4899', publicada: true },
+});
+const compradores = [cliente, segundo].map(titular => ({
+  titular,
+  body: {
+    solicitud: randomUUID(), entrega: { opcionEntrega: 'retiro', correo: titular.correo, nombre: 'Cliente', apellidos: 'Academia' },
+    items: [{ tipoAcademia: 'clase', idAcademia: taller.id, cantidad: 1 }],
+  },
+}));
+const respuestas = await Promise.all(compradores.map(({ titular, body }) => fetch(base + 'ventas', {
+  method: 'POST', headers: { Authorization: 'Bearer ' + titular.token, 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})));
+assert.deepEqual(respuestas.map(r => r.status).sort(), [201, 409]);
+const ganador = respuestas.findIndex(r => r.status === 201);
+const ordenDirecta = await respuestas[ganador].json();
+assert.equal(ordenDirecta.estado, 'Pagada');
+assert.equal(ordenDirecta.total, 5000);
+const mismoPago = await api('ventas', { method: 'POST', token: compradores[ganador].titular.token, body: compradores[ganador].body, status: 201 });
+assert.equal(mismoPago.id, ordenDirecta.id);
+const pagadas = (await api('ventas', { token: admin })).filter(o => o.estado === 'Pagada' && o.items.some(i => i.tipoAcademia === 'clase' && i.idAcademia === taller.id));
+assert.equal(pagadas.length, 1);
+const plazas = (await api('reservas/gestion', { token: admin })).filter(r => r.clase === taller.id && !r.cancelada);
+assert.equal(plazas.length, 1);
+assert.equal(plazas[0].solicitud, compradores[ganador].body.solicitud);
+await api('agenda/' + taller.id, { method: 'DELETE', token: admin, status: 204 });
+console.log('Último cupo: una boleta pagada, una plaza y un 409, incluso al reintentar.');
+
 const borrador = { titulo: 'Ensayo de academia', resumen: 'Ensayo', imagen: '/img/foto-ballet.jpg', texto: 'Texto de prueba', publicada: false };
 const noticia = await api('noticias', { method: 'POST', token: admin, body: borrador, status: 201 });
 const detalle = 'noticias/' + noticia.id;
