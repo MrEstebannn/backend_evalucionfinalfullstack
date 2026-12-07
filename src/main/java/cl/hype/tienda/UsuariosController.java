@@ -22,7 +22,7 @@ class UsuariosController {
     @PostMapping("/registro") @ResponseStatus(HttpStatus.CREATED)
     Usuario registrar(@Valid @RequestBody UsuariosService.Datos datos) {
         if (java.util.Set.of("176543210","182345678").contains(datos.run())
-            || java.util.Set.of("admin@duocuc.cl","vendedor@duocuc.cl").contains(datos.correo().toLowerCase(java.util.Locale.ROOT)))
+            || java.util.Set.of("admin@duoc.cl","vendedor@duoc.cl").contains(datos.correo().toLowerCase(java.util.Locale.ROOT)))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, "Cuenta reservada para personal");
         return servicio.crear(datos, "Cliente");
     }

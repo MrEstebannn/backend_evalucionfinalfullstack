@@ -20,7 +20,7 @@ class CompraService {
                 @Pattern(regexp = "clase|plan") String tipoAcademia,
                 @Positive Long idAcademia) {}
     record Entrega(@NotBlank @Size(max=50) String nombre, @NotBlank @Size(max=100) String apellidos,
-                   @NotBlank @Email @Size(max=100) String correo, @NotBlank String opcionEntrega,
+                   @NotBlank @Email @jakarta.validation.constraints.Pattern(regexp = CorreoInstitucional.PATRON, message = CorreoInstitucional.MENSAJE) @Size(max=100) String correo, @NotBlank String opcionEntrega,
                    @Size(max=255) String calle, @Size(max=20) String depto, @Size(max=100) String region,
                    @Size(max=100) String comuna, @Size(max=255) String indicaciones) {}
     record Compra(@NotNull UUID solicitud, @NotNull @Valid Entrega entrega, String cupon,

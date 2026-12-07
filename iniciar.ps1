@@ -52,7 +52,7 @@ if (-not (Test-Path $archivo)) {
 $cuentas = Get-Content -Raw -LiteralPath $archivo | ConvertFrom-Json
 if (-not $env:HYPE_ADMIN_PASSWORD) { $env:HYPE_ADMIN_PASSWORD = $cuentas.administrador }
 if (-not $env:HYPE_SELLER_PASSWORD) { $env:HYPE_SELLER_PASSWORD = $cuentas.vendedor }
-Write-Host "Claves iniciales locales en $archivo. Los correos son admin@duocuc.cl y vendedor@duocuc.cl."
+Write-Host "Claves iniciales locales en $archivo. Los correos son admin@duoc.cl y vendedor@duoc.cl."
 $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
 $node = (Get-Command node -ErrorAction Stop).Source
 $procesos = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()

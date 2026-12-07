@@ -22,7 +22,7 @@ paths:
           application/json:
             example:
               solicitud: 3f22c439-6a42-49cb-b9f4-e865c0729301
-              entrega: {nombre: Matías, apellidos: Soto, correo: matias@example.cl, opcionEntrega: retiro}
+              entrega: {nombre: Matías, apellidos: Soto, correo: matias@gmail.com, opcionEntrega: retiro}
               cupon: null
               items: [{idProducto: 101, nombre: Producto prueba, cantidad: 2}]
       responses:

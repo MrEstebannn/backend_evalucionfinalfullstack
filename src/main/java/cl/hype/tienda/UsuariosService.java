@@ -24,7 +24,7 @@ class UsuariosService {
 
     record Datos(@NotBlank @Pattern(regexp="[0-9]{8}[0-9Kk]") String run,
                  @NotBlank @Size(max=50) String nombre, @NotBlank @Size(max=100) String apellidos,
-                 @NotBlank @Email @Size(max=100) String correo, @Size(max=72) String password,
+                 @NotBlank @Email @jakarta.validation.constraints.Pattern(regexp = CorreoInstitucional.PATRON, message = CorreoInstitucional.MENSAJE) @Size(max=100) String correo, @Size(max=72) String password,
                  @Pattern(regexp="Administrador|Vendedor|Cliente") String tipo,
                  String region, String comuna, @Size(max=300) String direccion, String fechaNacimiento) {}
 

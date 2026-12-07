@@ -22,11 +22,20 @@ class CuentasIniciales implements ApplicationRunner {
         this.vendedor = vendedor;
     }
     public void run(ApplicationArguments args) {
-        crear("176543210", "Administrador", "admin@duocuc.cl", admin);
-        crear("182345678", "Vendedor", "vendedor@duocuc.cl", vendedor);
+        crear("176543210", "Administrador", "admin@duoc.cl", admin);
+        crear("182345678", "Vendedor", "vendedor@duoc.cl", vendedor);
     }
     private void crear(String run, String tipo, String correo, String clave) {
-        if (clave.isBlank() || usuarios.existsById(run)) return;
+        var existente = usuarios.findById(run);
+        if (existente.isPresent()) {
+            var cuenta = existente.get();
+            if (cuenta.correo.equalsIgnoreCase(correo.replace("@duoc.cl", "@duocuc.cl")) && usuarios.findByCorreoIgnoreCase(correo).isEmpty()) {
+                cuenta.correo = correo;
+                usuarios.save(cuenta);
+            }
+            return;
+        }
+        if (clave.isBlank()) return;
         servicio.crear(new UsuariosService.Datos(run, tipo, "Hype", correo, clave, tipo,
             "Región Metropolitana de Santiago", "Santiago", "", ""), tipo);
     }

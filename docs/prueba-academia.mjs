@@ -35,7 +35,7 @@ async function nuevoCliente() {
   return { correo, token: await sesion(correo, password) };
 }
 
-const admin = await sesion('admin@duocuc.cl', claves.administrador);
+const admin = await sesion('admin@duoc.cl', claves.administrador);
 const cliente = await nuevoCliente();
 const segundo = await nuevoCliente();
 const clase = await api('agenda', {

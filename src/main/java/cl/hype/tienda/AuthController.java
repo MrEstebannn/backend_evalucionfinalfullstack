@@ -25,7 +25,7 @@ class AuthController {
         this.segura = segura;
         this.rutaCookie = rutaCookie;
     }
-    record Login(@NotBlank @Email String correo, @NotBlank String password) {}
+    record Login(@NotBlank @Email @jakarta.validation.constraints.Pattern(regexp = CorreoInstitucional.PATRON, message = CorreoInstitucional.MENSAJE) String correo, @NotBlank String password) {}
     record Acceso(String accessToken, Usuario usuario) {}
 
     @PostMapping(value="/login", consumes="application/json")

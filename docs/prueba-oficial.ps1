@@ -4,7 +4,7 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 $base='http://127.0.0.1:8080/api/v1'
 $statePath=Join-Path (Get-Location) 'data/matias-caso.json'
 $cuentas=Get-Content -Raw 'data/cuentas-locales.json'|ConvertFrom-Json
-$admin=Invoke-RestMethod -Method Post -Uri "$base/sesion/login" -Headers @{'X-Hype-Sesion'='1'} -ContentType 'application/json' -Body (@{correo='admin@duocuc.cl';password=$cuentas.administrador}|ConvertTo-Json)
+$admin=Invoke-RestMethod -Method Post -Uri "$base/sesion/login" -Headers @{'X-Hype-Sesion'='1'} -ContentType 'application/json' -Body (@{correo='admin@duoc.cl';password=$cuentas.administrador}|ConvertTo-Json)
 $adminHeaders=@{Authorization="Bearer $($admin.accessToken)"}
 if($Reintentar){
   $state=Get-Content -Raw $statePath|ConvertFrom-Json
@@ -14,7 +14,7 @@ if($Reintentar){
   $ficha=@{codigo="MAT-$sufijo";nombre='Producto oficial Matías';categoria='Vestuario';precio=10000;precioOferta=$null;descuento=0;stock=5;stockCritico=1;imagen='/img/logo-promocional.png';desc='Prueba de ventas y devolución';tallas=@()}|ConvertTo-Json -Depth 5
   $producto=Invoke-RestMethod -Method Post -Uri "$base/articulos" -Headers $adminHeaders -ContentType 'application/json' -Body $ficha
   $run='21'+(Get-Random -Minimum 100000 -Maximum 999999)+'0'
-  $state=[ordered]@{productoId=$producto.id;codigo=$producto.codigo;run=$run;correo="matias.$sufijo@example.cl";password='MatiasPrueba42';solicitud=[guid]::NewGuid().ToString();devolucion=[guid]::NewGuid().ToString();solicitudCupon=[guid]::NewGuid().ToString();devolucionCupon=[guid]::NewGuid().ToString();fecha=(Get-Date -Format 'yyyy-MM-dd')}
+  $state=[ordered]@{productoId=$producto.id;codigo=$producto.codigo;run=$run;correo="matias.$sufijo@gmail.com";password='MatiasPrueba42';solicitud=[guid]::NewGuid().ToString();devolucion=[guid]::NewGuid().ToString();solicitudCupon=[guid]::NewGuid().ToString();devolucionCupon=[guid]::NewGuid().ToString();fecha=(Get-Date -Format 'yyyy-MM-dd')}
   $registro=@{run=$state.run;nombre='Matías';apellidos='Prueba';correo=$state.correo;password=$state.password;region='Región Metropolitana de Santiago';comuna='Santiago';direccion=''}|ConvertTo-Json
   Invoke-RestMethod -Method Post -Uri "$base/sesion/registro" -Headers @{'X-Hype-Sesion'='1'} -ContentType 'application/json' -Body $registro|Out-Null
   $state|ConvertTo-Json|Set-Content -Encoding utf8 $statePath
@@ -50,7 +50,7 @@ $historialCliente=Invoke-RestMethod -Uri "$base/devoluciones" -Headers $clienteH
 $propias=@($historialCliente|Where-Object{$_.solicitud -eq $state.devolucion});$ajenas=@($historialCliente|Where-Object{$_.clienteRun -ne $state.run})
 if($propias.Count -eq 0 -or $ajenas.Count -gt 0){throw 'El Cliente no recibió exclusivamente su historial de devoluciones.'}
 $cuentasLocales=Get-Content -Raw 'data/cuentas-locales.json'|ConvertFrom-Json
-$vendedor=Invoke-RestMethod -Method Post -Uri "$base/sesion/login" -Headers @{'X-Hype-Sesion'='1'} -ContentType 'application/json' -Body (@{correo='vendedor@duocuc.cl';password=$cuentasLocales.vendedor}|ConvertTo-Json)
+$vendedor=Invoke-RestMethod -Method Post -Uri "$base/sesion/login" -Headers @{'X-Hype-Sesion'='1'} -ContentType 'application/json' -Body (@{correo='vendedor@duoc.cl';password=$cuentasLocales.vendedor}|ConvertTo-Json)
 $historialVendedor=Invoke-RestMethod -Uri "$base/devoluciones" -Headers @{Authorization="Bearer $($vendedor.accessToken)"}
 if(@($historialVendedor|Where-Object{$_.solicitud -eq $state.devolucion}).Count -eq 0){throw 'El Vendedor no pudo consultar el historial completo.'}
 try{Invoke-RestMethod -Method Post -Uri "$base/ventas/$($venta.id)/devoluciones" -Headers $clienteHeaders -ContentType 'application/json' -Body (@{solicitudId=[guid]::NewGuid().ToString();linea=0;cantidad=1}|ConvertTo-Json)|Out-Null;throw 'El Cliente pudo registrar una devolución.'}catch{if($_.Exception.Response.StatusCode.value__ -ne 403){throw}}

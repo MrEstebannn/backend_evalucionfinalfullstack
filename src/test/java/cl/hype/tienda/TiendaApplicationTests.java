@@ -33,7 +33,7 @@ class TiendaApplicationTests {
     }
 
     @Test void rotaLaSesionYRevocaElAccesoAlSalir() throws Exception {
-        var acceso = login("vendedor@duocuc.cl","PruebaVen42");
+        var acceso = login("vendedor@duoc.cl","PruebaVen42");
         Cookie anterior = cookie(acceso);
         assertThat(anterior.isHttpOnly()).isTrue();
         assertThat(anterior.getPath()).isEqualTo("/api/v1/sesion");
@@ -49,8 +49,8 @@ class TiendaApplicationTests {
     @Test void aplicaRolesYCompletaElCrud() throws Exception {
         String ruta = BASE + "/categorias";
         String datos = "{\"nombre\":\"Ensayo\",\"descripcion\":\"Estudio\"}";
-        String admin = bearer(login("admin@duocuc.cl","PruebaAdm42"));
-        String vendedor = bearer(login("vendedor@duocuc.cl","PruebaVen42"));
+        String admin = bearer(login("admin@duoc.cl","PruebaAdm42"));
+        String vendedor = bearer(login("vendedor@duoc.cl","PruebaVen42"));
         http.perform(get(BASE+"/ordenes")).andExpect(status().isUnauthorized());
         http.perform(get(BASE+"/ordenes").header("Authorization",vendedor)).andExpect(status().isOk());
         http.perform(get(BASE+"/usuarios").header("Authorization",vendedor)).andExpect(status().isForbidden());
@@ -67,10 +67,10 @@ class TiendaApplicationTests {
     }
 
     @Test void restringeDevolucionesYCambiosDeDespachoAlAdministrador() throws Exception {
-        String admin = bearer(login("admin@duocuc.cl", "PruebaAdm42"));
-        String vendedor = bearer(login("vendedor@duocuc.cl", "PruebaVen42"));
+        String admin = bearer(login("admin@duoc.cl", "PruebaAdm42"));
+        String vendedor = bearer(login("vendedor@duoc.cl", "PruebaVen42"));
         String registro = """
-            {"run":"299999991","nombre":"Cliente","apellidos":"Prueba","correo":"roles-%s@example.cl",
+            {"run":"299999991","nombre":"Cliente","apellidos":"Prueba","correo":"roles-%s@gmail.com",
              "password":"PruebaCli42","tipo":"Administrador"}
             """.formatted(UUID.randomUUID());
         http.perform(post(BASE + "/usuarios/registro").contentType("application/json").content(registro))
@@ -131,7 +131,7 @@ class TiendaApplicationTests {
     }
 
     @Test void dosReintentosSimultaneosAplicanUnaSolaReposicion() throws Exception {
-        String admin = bearer(login("admin@duocuc.cl", "PruebaAdm42"));
+        String admin = bearer(login("admin@duoc.cl", "PruebaAdm42"));
         String ruta = BASE + "/inventario/102/movimientos";
         UUID solicitud = UUID.randomUUID();
         String cuerpo = json.writeValueAsString(Map.of("solicitud", solicitud, "tipo", "REPOSICION", "cantidad", 2));
@@ -157,8 +157,8 @@ class TiendaApplicationTests {
     }
 
     @Test void controlaLasReposicionesYElSaldoDeUnaReserva() throws Exception {
-        String admin = bearer(login("admin@duocuc.cl", "PruebaAdm42"));
-        String vendedor = bearer(login("vendedor@duocuc.cl", "PruebaVen42"));
+        String admin = bearer(login("admin@duoc.cl", "PruebaAdm42"));
+        String vendedor = bearer(login("vendedor@duoc.cl", "PruebaVen42"));
         String ruta = BASE + "/inventario/103/movimientos";
         UUID reserva = UUID.randomUUID();
         String cuerpo = json.writeValueAsString(Map.of("solicitud", reserva, "tipo", "RESERVA", "cantidad", 2));
