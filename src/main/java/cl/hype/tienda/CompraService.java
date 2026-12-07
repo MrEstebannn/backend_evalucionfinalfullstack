@@ -27,9 +27,7 @@ class CompraService {
                   @NotEmpty @Size(max=100) List<@NotNull @Valid Item> items) {}
     private record Servicio(int precio, int maximo) {}
     private static final Map<String,Servicio> SERVICIOS = Map.of(
-        "Ballet Principiante", new Servicio(25000,15), "Salsa Avanzado", new Servicio(20000,20),
-        "Hip-Hop Intermedio", new Servicio(22000,20), "Danza Contemporánea", new Servicio(28000,15),
-        "Zumba Fitness", new Servicio(18000,25), "Membresía Básica", new Servicio(60000,50),
+        "Membresía Básica", new Servicio(60000,50),
         "Membresía Estándar", new Servicio(90000,50), "Membresía Premium", new Servicio(120000,50),
         "Clase Suelta", new Servicio(25000,20));
     private final Ordenes ordenes;

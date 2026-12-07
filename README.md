@@ -1,6 +1,6 @@
 # Hype Academic · Backend de la evaluación final
 
-La parte de Esteban comprende autenticación y sesiones, cuentas y roles, categorías, productos e inventario. Cada servicio se ejecuta como un proceso Spring Boot con su puerto, perfil y contrato OpenAPI. Se despliegan desde el mismo JAR. El servicio de compras anterior sigue atendiendo las órdenes mientras Matías desarrolla su parte. El Gateway se cuenta por separado.
+La parte de Esteban comprende autenticación y sesiones, cuentas y roles, categorías, productos e inventario. Cada servicio se ejecuta como un proceso Spring Boot con su puerto, perfil y contrato OpenAPI. Se despliegan desde el mismo JAR. Los cinco servicios comerciales de Matías y los cinco de Millaray están integrados. El Gateway se cuenta por separado.
 
 ## Inicio local en Windows
 
@@ -59,7 +59,7 @@ GET /api/v1/existencias/{id} devuelve stock, mínimo y versión al administrador
 
 RESERVA descuenta unidades. LIBERACION y DEVOLUCION reponen unidades y requieren referencia al UUID de la reserva del producto. Los reintegros acumulados no pueden superar la cantidad reservada. El administrador puede consultar un movimiento por GET /api/v1/existencias/{id}/movimientos/{solicitud}. La compra anterior llama por HTTP a POST /interno/inventario/reservas con todas sus líneas físicas y el UUID original. El lanzador genera la credencial de servicio en data/clave-servicios.txt. Para ejecutar por separado en otra máquina, configura la misma variable HYPE_CLAVE_INTERNA e INVENTARIO_URL en los procesos correspondientes. El Gateway expone únicamente las rutas públicas.
 
-Si inventario tarda o está detenido, la compra queda en estado interno Reservando y el usuario puede reintentar con el mismo UUID. El servicio de órdenes también retoma las operaciones pendientes cada 30 segundos. El inventario bloquea los artículos en orden estable y reconoce reintentos, incluso si se perdió la primera respuesta. Las boletas confirmadas pasan a Pagada y se muestran en el panel. Una reserva rechazada por falta de unidades queda fuera de las ventas. En compras con varias líneas del mismo producto se reservan juntas. Al primer arranque de tienda se reconstruyen las reservas de las boletas anteriores sin modificar las existencias. Una devolución comercial, su monto y sus efectos sobre los reportes corresponden al servicio que desarrollará Matías.
+Si inventario tarda o está detenido, la compra queda en estado interno Reservando y el usuario puede reintentar con el mismo UUID. El servicio de órdenes también retoma las operaciones pendientes cada 30 segundos. El inventario bloquea los artículos en orden estable y reconoce reintentos, incluso si se perdió la primera respuesta. Las boletas confirmadas pasan a Pagada y se muestran en el panel. Una reserva rechazada por falta de unidades queda fuera de las ventas. En compras con varias líneas del mismo producto se reservan juntas. Al primer arranque de tienda se reconstruyen las reservas de las boletas anteriores sin modificar las existencias. Una devolución comercial, su monto y sus efectos sobre los reportes se gestionan mediante Devoluciones y Reportes.
 
 ## Pruebas
 
@@ -72,7 +72,7 @@ Las pruebas Maven usan el perfil integrado con H2 en memoria. Las del Gateway pr
 
 ## Trabajo compartido
 
-Esteban mantiene sus cinco servicios y el Gateway. Matías desarrolla ventas, devoluciones, cupones, despachos y reportes. Millaray desarrolla clases, membresías, inscripciones, carritos y publicaciones. Millaray cierra los cinco documentos y los README con las pruebas y contratos entregados por el equipo.
+Esteban mantiene sus cinco servicios y el Gateway. Matías mantiene ventas, devoluciones, cupones, despachos y reportes. Millaray mantiene clases, membresías, inscripciones, carritos y publicaciones. Millaray cierra los cinco documentos y los README con las pruebas y contratos entregados por el equipo.
 
 El [informe de integración vigente](docs/APIs%20e%20integraci%C3%B3n.md) documenta los quince servicios. El ERS se conserva en el frontend. Matías implementó los cinco servicios comerciales. Sus contratos y ejemplos están en [OpenAPI](docs/CONTRATOS_MATIAS.openapi.yaml); la carga MySQL está en [matias-init.sql](database/matias-init.sql), y el [caso oficial](docs/PRUEBA_OFICIAL.md) incluye compra, reintentos, devolución e informe tras reiniciar. Las bases independientes se configuran mediante CUPONES_DB_URL, DESPACHOS_DB_URL, DEVOLUCIONES_DB_URL y REPORTES_DB_URL. El histórico de boletas sigue en TIENDA_DB_URL.
 
@@ -88,3 +88,4 @@ Consulta [Documentación de APIs](docs/API.md), [Publicaciones](docs/PUBLICACION
 En PowerShell, configura las URLs MySQL de Cupones, Despachos, Devoluciones y Reportes mediante CUPONES_DB_URL, DESPACHOS_DB_URL, DEVOLUCIONES_DB_URL y REPORTES_DB_URL. Usa esquemas propios o la URL de un esquema local de prueba. Configura DB_USER y DB_PASSWORD para esos esquemas. Inicia desde una base limpia si deseas reproducir totales exactos.
 
 Para la cifra de la pauta en pantalla, usa `./docs/prueba-oficial.ps1 -SoloPrincipal`. La ruta mixta incluye una segunda compra con cupón y cambia los agregados. Ejecuta `./docs/prueba-oficial.ps1 -SoloPrincipal -Reintentar` tras el reinicio antes de adquirir membresías en la misma fecha.
+La semilla de cupones se ejecuta una vez. Las bajas posteriores se conservan al reiniciar. La compra individual de una clase confirma un cupo antes de emitir la boleta pagada. La suite Maven usa H2 y la comprobación anterior de la entrega incluye MySQL 8.4.13. Consulta el [informe vigente en PDF](docs/APIs%20e%20integraci%C3%B3n.pdf).

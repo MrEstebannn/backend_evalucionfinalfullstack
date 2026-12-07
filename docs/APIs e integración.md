@@ -65,3 +65,5 @@ El invitado conserva la cesta local. Al entrar con una cuenta, se fusionan las l
 | Chrome con servicios reales | Boleta y CSV, publicaciones, cesta, reserva y cancelación, permisos y revisión de móvil y escritorio. |
 
 Los comandos de arranque y las credenciales de demostración están en el [README del backend](../README.md). El [caso oficial](PRUEBA_OFICIAL.md) permite reproducir la compra y la devolución. El [recorrido de academia](prueba-academia.mjs) comprueba los servicios reales. Las demás capturas y el desglose de pruebas están en el [manual de usuario](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack/blob/main/docs/MANUAL.md) y el [informe de cobertura](https://github.com/MrEstebannn/frontend_evalucionfinalfullstack/blob/main/docs/COBERTURA.md).
+
+En una compra directa de clase, Inscripciones confirma el cupo con el UUID de la orden antes de que Ventas marque la boleta como Pagada. Una plaza ocupada rechaza la compra con 409. El checkout procesa una clase por orden y conserva el identificador en los reintentos.
