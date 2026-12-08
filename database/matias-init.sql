@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS devolucion (
   venta_id BIGINT NOT NULL,
   linea INT NOT NULL,
   cantidad INT NOT NULL,
-  monto BIGINT NOT NULL,
+  monto DECIMAL(18,2) NOT NULL,
   producto_id BIGINT NOT NULL,
   reserva_original BINARY(16) NOT NULL,
   cliente_run VARCHAR(255) NOT NULL,
