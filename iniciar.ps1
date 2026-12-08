@@ -44,8 +44,8 @@ if (!$env:HYPE_CLAVE_INTERNA) {
 $archivo = Join-Path $PSScriptRoot 'data\cuentas-locales.json'
 if (-not (Test-Path $archivo)) {
     $iniciales = [ordered]@{
-        administrador = [Guid]::NewGuid().ToString('N')
-        vendedor = [Guid]::NewGuid().ToString('N')
+        administrador = [Guid]::NewGuid().ToString('N').Substring(0,10)
+        vendedor = [Guid]::NewGuid().ToString('N').Substring(0,10)
     }
     $iniciales | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath $archivo
 }
@@ -90,6 +90,11 @@ try {
             $procesos.Add($gateway)
         } else {
             Iniciar-Servicio $nombre $puertos[$nombre]
+            if ($nombre -eq 'cuentas') {
+                $cuentas.administrador = $cuentas.administrador.Substring(0, [Math]::Min(10, $cuentas.administrador.Length))
+                $cuentas.vendedor = $cuentas.vendedor.Substring(0, [Math]::Min(10, $cuentas.vendedor.Length))
+                $cuentas | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath $archivo
+            }
         }
         Write-Host "$nombre en http://127.0.0.1:$($puertos[$nombre])"
     }

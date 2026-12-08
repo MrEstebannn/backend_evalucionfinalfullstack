@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const base = 'http://127.0.0.1:8080/api/v1/';
 const claves = JSON.parse((await readFile(new URL('../data/cuentas-locales.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
-const password = 'AcademiaPrueba42';
+const password = 'Academia42';
 
 async function api(ruta, { method = 'GET', token, body, status = 200 } = {}) {
   const respuesta = await fetch(base + ruta, {

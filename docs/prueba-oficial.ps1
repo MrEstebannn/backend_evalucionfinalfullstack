@@ -14,7 +14,7 @@ if($Reintentar){
   $ficha=@{codigo="MAT-$sufijo";nombre='Producto oficial Matías';categoria='Vestuario';precio=10000;precioOferta=$null;descuento=0;stock=5;stockCritico=1;imagen='/img/logo-promocional.png';desc='Prueba de ventas y devolución';tallas=@()}|ConvertTo-Json -Depth 5
   $producto=Invoke-RestMethod -Method Post -Uri "$base/articulos" -Headers $adminHeaders -ContentType 'application/json' -Body $ficha
   $run='21'+(Get-Random -Minimum 100000 -Maximum 999999)+'0'
-  $state=[ordered]@{productoId=$producto.id;codigo=$producto.codigo;run=$run;correo="matias.$sufijo@gmail.com";password='MatiasPrueba42';solicitud=[guid]::NewGuid().ToString();devolucion=[guid]::NewGuid().ToString();solicitudCupon=[guid]::NewGuid().ToString();devolucionCupon=[guid]::NewGuid().ToString();fecha=(Get-Date -Format 'yyyy-MM-dd')}
+  $state=[ordered]@{productoId=$producto.id;codigo=$producto.codigo;run=$run;correo="matias.$sufijo@gmail.com";password='Matias42';solicitud=[guid]::NewGuid().ToString();devolucion=[guid]::NewGuid().ToString();solicitudCupon=[guid]::NewGuid().ToString();devolucionCupon=[guid]::NewGuid().ToString();fecha=(Get-Date -Format 'yyyy-MM-dd')}
   $registro=@{run=$state.run;nombre='Matías';apellidos='Prueba';correo=$state.correo;password=$state.password;region='Región Metropolitana de Santiago';comuna='Santiago';direccion=''}|ConvertTo-Json
   Invoke-RestMethod -Method Post -Uri "$base/sesion/registro" -Headers @{'X-Hype-Sesion'='1'} -ContentType 'application/json' -Body $registro|Out-Null
   $state|ConvertTo-Json|Set-Content -Encoding utf8 $statePath
