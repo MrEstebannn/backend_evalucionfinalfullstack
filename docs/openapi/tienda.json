@@ -529,8 +529,7 @@
             "format": "int32"
           },
           "precio": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number"
           },
           "cantidad": {
             "type": "integer",
@@ -553,8 +552,7 @@
             "type": "string"
           },
           "subtotal": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           },
           "descuento": {
             "type": "integer",
@@ -565,8 +563,7 @@
             "format": "int64"
           },
           "total": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           },
           "cliente": {
             "$ref": "#/components/schemas/Comprador"
@@ -606,8 +603,7 @@
             "type": "string"
           },
           "precio": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number"
           },
           "cantidad": {
             "type": "integer",
@@ -629,8 +625,7 @@
             "type": "string"
           },
           "subtotal": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           },
           "descuento": {
             "type": "integer",
@@ -641,8 +636,7 @@
             "format": "int64"
           },
           "total": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           },
           "clienteRun": {
             "type": "string"

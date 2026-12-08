@@ -220,6 +220,52 @@
           }
         }
       }
+    },
+    "/api/v1/inscripciones/compra-interna/{orden}": {
+      "delete": {
+        "tags": [
+          "inscripciones-controller"
+        ],
+        "operationId": "cancelarCompra",
+        "parameters": [
+          {
+            "name": "X-Hype-Servicio",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "orden",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

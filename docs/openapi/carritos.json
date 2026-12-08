@@ -225,8 +225,7 @@
             "minLength": 0
           },
           "precio": {
-            "type": "integer",
-            "format": "int32",
+            "type": "number",
             "minimum": 0
           },
           "cantidad": {
@@ -250,7 +249,8 @@
         },
         "required": [
           "id",
-          "nombre"
+          "nombre",
+          "precio"
         ]
       },
       "Alta": {

@@ -138,16 +138,13 @@
             "format": "date"
           },
           "ventasBrutas": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           },
           "montosDevueltos": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           },
           "ventasNetas": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           },
           "cantidadDescuentos": {
             "type": "integer",

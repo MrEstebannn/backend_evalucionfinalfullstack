@@ -250,14 +250,13 @@
             "minLength": 1
           },
           "precio": {
-            "type": "integer",
-            "format": "int32",
+            "type": "number",
             "maximum": 100000000,
             "minimum": 0
           },
           "precioOferta": {
-            "type": "integer",
-            "format": "int32",
+            "type": "number",
+            "maximum": 100000000,
             "minimum": 0
           },
           "descuento": {
@@ -321,12 +320,10 @@
             "type": "string"
           },
           "precio": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number"
           },
           "precioOferta": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number"
           },
           "descuento": {
             "type": "integer",

@@ -326,12 +326,12 @@
             "minLength": 1
           },
           "subtotal": {
-            "type": "integer",
-            "format": "int64"
+            "type": "number"
           }
         },
         "required": [
-          "codigo"
+          "codigo",
+          "subtotal"
         ]
       },
       "Resultado": {
