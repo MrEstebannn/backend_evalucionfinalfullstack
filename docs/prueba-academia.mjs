@@ -113,7 +113,35 @@ assert.equal(pagadas.length, 1);
 const plazas = (await api('reservas/gestion', { token: admin })).filter(r => r.clase === taller.id && !r.cancelada);
 assert.equal(plazas.length, 1);
 assert.equal(plazas[0].solicitud, compradores[ganador].body.solicitud);
+await api('ventas/' + ordenDirecta.id, { method: 'PATCH', token: admin, body: { estado: 'Cancelada' } });
+await api('ventas/' + ordenDirecta.id, { method: 'PATCH', token: admin, body: { estado: 'Cancelada' } });
+const cancelada = (await api('reservas/gestion', { token: admin })).find(r => r.solicitud === plazas[0].solicitud);
+assert.equal(cancelada.cancelada, true);
+const otroCliente = compradores[1 - ganador];
+const nuevoPago = await api('ventas', {
+  method: 'POST', token: otroCliente.titular.token, status: 201,
+  body: { ...otroCliente.body, solicitud: randomUUID() },
+});
+assert.equal(nuevoPago.estado, 'Pagada');
 await api('agenda/' + taller.id, { method: 'DELETE', token: admin, status: 204 });
+console.log('Cancelar la venta libera el cupo para otro cliente.');
+
+const productoDecimal = await api('articulos', {
+  method: 'POST', token: admin, status: 201,
+  body: { codigo: 'DEC-' + randomUUID().slice(0, 8), nombre: 'Precio decimal', categoria: 'Vestuario', precio: 1500.75, stock: 5, stockCritico: 1, tallas: [] },
+});
+assert.equal((await api('articulos/' + productoDecimal.id)).precio, 1500.75);
+const boletaDecimal = await api('ventas', {
+  method: 'POST', token: cliente.token, status: 201,
+  body: { solicitud: randomUUID(), entrega: compradores[0].body.entrega, items: [{ idProducto: productoDecimal.id, cantidad: 2 }] },
+});
+assert.equal(boletaDecimal.total, 3001.5);
+const reintegroDecimal = await api('ventas/' + boletaDecimal.id + '/devoluciones', {
+  method: 'POST', token: admin, status: 201,
+  body: { solicitudId: randomUUID(), linea: 0, cantidad: 1 },
+});
+assert.equal(reintegroDecimal.monto, 1500.75);
+console.log('Precio decimal conservado en catálogo, boleta y devolución.');
 console.log('Último cupo: una boleta pagada, una plaza y un 409, incluso al reintentar.');
 
 const borrador = { titulo: 'Ensayo de academia', resumen: 'Ensayo', imagen: '/img/foto-ballet.jpg', texto: 'Texto de prueba', publicada: false };
