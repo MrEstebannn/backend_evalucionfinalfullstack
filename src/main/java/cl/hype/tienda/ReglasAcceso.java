@@ -35,6 +35,7 @@ final class ReglasAcceso {
                 .requestMatchers(HttpMethod.GET, api+"/cupones/**", api+"/despachos/**").hasRole("Administrador")
                 .requestMatchers(api+"/cupones/**", api+"/despachos/**").hasRole("Administrador")
                 .requestMatchers(HttpMethod.POST, api+"/inscripciones/compra-interna").permitAll()
+                .requestMatchers(HttpMethod.DELETE, api+"/inscripciones/compra-interna/*").permitAll()
                 .requestMatchers(api+"/inscripciones/propias", api+"/inscripciones/propias/*").hasRole("Cliente")
                 .requestMatchers(api+"/carritos/propio", api+"/carritos/propio/**").hasRole("Cliente")
                 .requestMatchers(HttpMethod.GET, api+"/clases/gestion").hasRole("Administrador")

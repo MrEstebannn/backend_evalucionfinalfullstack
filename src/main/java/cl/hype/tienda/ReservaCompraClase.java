@@ -24,6 +24,15 @@ class ReservaCompraClase {
         this.clave = clave;
     }
 
+    void cancelar(long orden) {
+        try {
+            cliente.delete().uri("/api/v1/inscripciones/compra-interna/{orden}", orden)
+                .header("X-Hype-Servicio", clave).retrieve().toBodilessEntity();
+        } catch (RestClientException error) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "No se pudo liberar el cupo. Reintenta la cancelación.", error);
+        }
+    }
+
     void reservar(Orden orden, long clase) {
         try {
             cliente.post().uri("/api/v1/inscripciones/compra-interna")

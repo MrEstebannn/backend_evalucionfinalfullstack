@@ -99,10 +99,7 @@ class InscripcionesController {
     @Transactional
     Confirmacion reservarCompra(@RequestHeader(value = "X-Hype-Servicio", defaultValue = "") String credencial,
                                  @Valid @RequestBody CompraDirecta compra) {
-        var caracteres = java.nio.charset.StandardCharsets.UTF_8;
-        if (clave.isBlank() || !java.security.MessageDigest.isEqual(clave.getBytes(caracteres), credencial.getBytes(caracteres))) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        }
+        autorizarServicio(credencial);
         bloquearCupos();
         String derecho = compra.orden() + ":0";
         var anterior = datos.find(InscripcionAcademia.class, compra.solicitud());
@@ -129,6 +126,17 @@ class InscripcionesController {
         return new Confirmacion(reserva);
     }
 
+    @DeleteMapping("/compra-interna/{orden}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    void cancelarCompra(@RequestHeader(value = "X-Hype-Servicio", defaultValue = "") String credencial,
+                        @PathVariable long orden) {
+        autorizarServicio(credencial);
+        bloquearCupos();
+        datos.createQuery("update InscripcionAcademia i set i.cancelada = true where i.derecho = :derecho and i.cancelada = false")
+            .setParameter("derecho", orden + ":0").executeUpdate();
+    }
+
     @DeleteMapping("/propias/{solicitud}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
@@ -139,6 +147,13 @@ class InscripcionesController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         reserva.cancelada = true;
+    }
+
+    private void autorizarServicio(String credencial) {
+        var caracteres = java.nio.charset.StandardCharsets.UTF_8;
+        if (clave.isBlank() || !java.security.MessageDigest.isEqual(clave.getBytes(caracteres), credencial.getBytes(caracteres))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
     }
 
     private void bloquearCupos() {

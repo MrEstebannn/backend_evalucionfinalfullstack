@@ -18,8 +18,10 @@ class OrdenController {
     private final CompraService servicio;
     private static final List<String> VISIBLES = List.of("Pagada", "Pendiente", "Cancelada");
     private final ConfirmacionVenta confirmacion;
+    private final ReservaCompraClase clases;
 
-    OrdenController(Ordenes ordenes, CompraService servicio, ConfirmacionVenta confirmacion) {
+    OrdenController(Ordenes ordenes, CompraService servicio, ConfirmacionVenta confirmacion, ReservaCompraClase clases) {
+        this.clases = clases;
         this.ordenes = ordenes;
         this.servicio = servicio;
         this.confirmacion = confirmacion;
@@ -46,8 +48,17 @@ class OrdenController {
     }
 
     record Estado(@NotBlank @Pattern(regexp="Pagada|Pendiente|Cancelada") String estado) {}
-    @PatchMapping("/{id}") Orden editar(@PathVariable long id, @Valid @RequestBody Estado datos) {
-        Orden orden = obtener(id);
+    @PatchMapping("/{id}")
+    @org.springframework.transaction.annotation.Transactional
+    Orden editar(@PathVariable long id, @Valid @RequestBody Estado datos) {
+        Orden orden = ordenes.bloquear(id).filter(o -> VISIBLES.contains(o.estado)).orElseThrow(CatalogoService::falta);
+        if (orden.items.stream().anyMatch(i -> "clase".equals(i.tipoAcademia)) && !orden.estado.equals(datos.estado())) {
+            if (!"Cancelada".equals(datos.estado())) {
+                throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT,
+                    "Una venta de clase solo permite la cancelación de su cupo.");
+            }
+            clases.cancelar(id);
+        }
         orden.estado = datos.estado();
         return ordenes.save(orden);
     }
