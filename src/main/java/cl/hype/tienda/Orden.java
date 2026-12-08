@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.Instant;
@@ -13,10 +15,10 @@ public class Orden {
     public Instant fecha;
     public String estado;
     @JsonIgnore public String motivoRechazo;
-    public long subtotal;
+    @Column(precision = 18, scale = 2) public BigDecimal subtotal = BigDecimal.ZERO;
     public long descuento;
     public long envio;
-    public long total;
+    @Column(precision = 18, scale = 2) public BigDecimal total = BigDecimal.ZERO;
     @Embedded public Comprador cliente;
     @ElementCollection(fetch=FetchType.EAGER) @OrderColumn public List<Linea> items = new ArrayList<>();
     public String getNumero() { return String.format("%08d", id); }
@@ -45,7 +47,7 @@ public class Orden {
         public Long idAcademia;
         public Integer diasAcademia;
         public Integer reservasSemanaAcademia;
-        public int precio;
+        @Column(precision = 12, scale = 2) public BigDecimal precio;
         public int cantidad;
     }
 }

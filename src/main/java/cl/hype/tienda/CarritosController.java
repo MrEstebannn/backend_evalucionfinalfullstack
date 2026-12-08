@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 class CarritosController {
     record Linea(@NotBlank @Size(max = 80) String id, @Positive Long idProducto,
                  @NotBlank @Size(max = 160) String nombre, @Size(max = 16) String talla,
-                 @Min(0) int precio, @Min(1) @Max(999) int cantidad, @Positive Integer cupoMax,
+                 @NotNull @DecimalMin("0") @Digits(integer = 9, fraction = 2) BigDecimal precio, @Min(1) @Max(999) int cantidad, @Positive Integer cupoMax,
                  @Pattern(regexp = "clase|plan") String tipoAcademia, @Positive Long idAcademia) {}
 
     record Actualizacion(@Min(-1) long revision, @NotNull @Size(max = 100) List<@NotNull @Valid Linea> items) {}

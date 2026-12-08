@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
@@ -9,8 +11,12 @@ import org.springframework.web.client.*;
 import org.springframework.web.server.ResponseStatusException;
 
 interface CatalogoVenta {
- record Ficha(long id,String nombre,int precio,Integer precioOferta,int descuento,List<String> tallas){
-  int precioFinal(){if(precioOferta!=null&&precioOferta>0&&precioOferta<precio)return precioOferta;return Math.round(precio*(100-descuento)/100f);}
+ record Ficha(long id,String nombre,BigDecimal precio,BigDecimal precioOferta,int descuento,List<String> tallas){
+  BigDecimal precioFinal() {
+    if (precioOferta != null && precioOferta.signum() > 0 && precioOferta.compareTo(precio) < 0) return precioOferta;
+    return precio.multiply(BigDecimal.valueOf(100 - descuento)).movePointLeft(2)
+        .setScale(2, java.math.RoundingMode.HALF_UP);
+  }
  }
  Ficha obtener(long id);
 }

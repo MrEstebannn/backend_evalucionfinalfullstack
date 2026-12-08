@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import org.springframework.context.annotation.Profile;
 
 import jakarta.validation.constraints.*;
@@ -22,8 +24,8 @@ class CatalogoService {
     }
 
     record Ficha(Long version, @NotBlank @Size(max=64) String codigo, @NotBlank @Size(max=100) String nombre,
-                 @NotBlank String categoria, @NotNull @Min(0) @Max(100000000) Integer precio,
-                 @Min(0) Integer precioOferta, @Min(0) @Max(90) int descuento,
+                 @NotBlank String categoria, @NotNull @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 9, fraction = 2) BigDecimal precio,
+                 @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 9, fraction = 2) BigDecimal precioOferta, @Min(0) @Max(90) int descuento,
                  @NotNull @Min(0) Integer stock, @Min(0) int stockCritico,
                  @Size(max=255) String imagen, @Size(max=500) String desc, List<@Size(max=16) String> tallas) {}
 

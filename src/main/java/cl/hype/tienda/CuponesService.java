@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -50,7 +52,7 @@ class SemillaCupones implements org.springframework.boot.ApplicationRunner {
 @RestController @Profile("cupones") @RequestMapping("/api/v1/cupones")
 class CuponesController {
     record Datos(@NotBlank @Size(max=40) String codigo,@Positive long descuento,boolean activo,LocalDate vence){}
-    record Validacion(@NotBlank String codigo,@PositiveOrZero long subtotal){}
+    record Validacion(@NotBlank String codigo,@NotNull @PositiveOrZero BigDecimal subtotal){}
     record Resultado(boolean valido,long descuento,String motivo){}
     private final Cupones repo;
     CuponesController(Cupones repo){this.repo=repo;}
@@ -64,7 +66,7 @@ class CuponesController {
         if(c==null)return new Resultado(false,0,"Cupón inexistente");
         if(!c.activo)return new Resultado(false,0,"Cupón inactivo");
         if(c.vence!=null&&c.vence.isBefore(LocalDate.now()))return new Resultado(false,0,"Cupón vencido");
-        if(v.subtotal()<c.descuento)return new Resultado(false,0,"El subtotal debe cubrir el descuento");
+        if(v.subtotal().compareTo(BigDecimal.valueOf(c.descuento)) < 0)return new Resultado(false,0,"El subtotal debe cubrir el descuento");
         return new Resultado(true,c.descuento,"Cupón aplicado");
     }
     private void copiar(Cupon c,Datos d){c.codigo=d.codigo().trim().toUpperCase(Locale.ROOT);c.descuento=d.descuento();c.activo=d.activo();c.vence=d.vence();}

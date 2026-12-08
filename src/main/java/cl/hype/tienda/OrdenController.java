@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import org.springframework.context.annotation.Profile;
 
 import jakarta.validation.Valid;
@@ -68,8 +70,8 @@ class OrdenController {
 
 @RestController @Profile("tienda")
 class LecturaInternaVenta {
-    record LineaVenta(Long idProducto,String nombre,int precio,int cantidad){}
-    record VentaInterna(Long id,String solicitud,String estado,long subtotal,long descuento,long envio,long total,
+    record LineaVenta(Long idProducto,String nombre,BigDecimal precio,int cantidad){}
+    record VentaInterna(Long id,String solicitud,String estado,BigDecimal subtotal,long descuento,long envio,BigDecimal total,
                         String clienteRun,List<LineaVenta> items){}
     private final Ordenes ordenes; private final byte[] clave;
     LecturaInternaVenta(Ordenes ordenes,@org.springframework.beans.factory.annotation.Value("${hype.clave-interna:}") String clave){this.ordenes=ordenes;this.clave=clave.getBytes(java.nio.charset.StandardCharsets.UTF_8);}

@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.annotation.*;
 import jakarta.persistence.*;
 import java.util.*;
@@ -15,8 +17,8 @@ public class Producto {
     public String nombre;
     @ManyToOne(optional = false) @JsonIgnore
     public Categoria grupo;
-    public int precio;
-    public Integer precioOferta;
+    @Column(precision = 12, scale = 2) public BigDecimal precio;
+    @Column(precision = 12, scale = 2) public BigDecimal precioOferta;
     public int descuento;
     public int stock;
     public int stockCritico;
@@ -28,8 +30,5 @@ public class Producto {
 
     public String getCategoria() { return grupo.nombre; }
 
-    public int precioFinal() {
-        if (precioOferta != null && precioOferta > 0 && precioOferta < precio) return precioOferta;
-        return Math.round(precio * (100 - descuento) / 100f);
-    }
+
 }

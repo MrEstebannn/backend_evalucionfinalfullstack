@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import org.springframework.context.annotation.Profile;
 
 import jakarta.validation.Valid;
@@ -91,26 +93,26 @@ class CompraService {
                         throw new ResponseStatusException(BAD_REQUEST, "Cantidad fuera del límite de la oferta.");
                     }
                     linea.nombre = clase ? ficha.nombre() : ficha.tituloItem();
-                    linea.precio = ficha.precio();
+                    linea.precio = BigDecimal.valueOf(ficha.precio());
                     linea.tipoAcademia = item.tipoAcademia();
                     linea.idAcademia = item.idAcademia();
                     linea.diasAcademia = clase ? null : ficha.dias();
                     linea.reservasSemanaAcademia = ficha.reservasSemana();
                     orden.items.add(linea);
-                    orden.subtotal += (long) linea.precio * linea.cantidad;
+                    orden.subtotal = orden.subtotal.add(linea.precio.multiply(BigDecimal.valueOf(linea.cantidad)));
                     continue;
                 }
                 Servicio servicio = item.nombre() == null ? null : SERVICIOS.get(item.nombre());
                 if (servicio == null || cantidades.merge(item.nombre(), item.cantidad(), Integer::sum) > servicio.maximo())
                     throw new ResponseStatusException(BAD_REQUEST, "Servicio o cantidad inválidos");
                 linea.nombre = item.nombre();
-                linea.precio = servicio.precio();
+                linea.precio = BigDecimal.valueOf(servicio.precio());
             }
             orden.items.add(linea);
-            orden.subtotal += (long) linea.precio * linea.cantidad;
+            orden.subtotal = orden.subtotal.add(linea.precio.multiply(BigDecimal.valueOf(linea.cantidad)));
         }
         if (!vacio(compra.cupon())) orden.descuento = reglas.descuento(compra.cupon(),orden.subtotal);
-        orden.total = orden.subtotal - orden.descuento + orden.envio;
+        orden.total = orden.subtotal.subtract(BigDecimal.valueOf(orden.descuento)).add(BigDecimal.valueOf(orden.envio));
         return ordenes.save(orden);
     }
 

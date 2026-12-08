@@ -26,7 +26,7 @@ class Devolucion {
     @Column(nullable=false) public long ventaId;
     @Column(nullable=false) public int linea;
     @Column(nullable=false) public int cantidad;
-    @Column(nullable=false) public long monto;
+    @Column(nullable=false, precision=18, scale=2) public BigDecimal monto;
     @Column(nullable=false) public long productoId;
     @Column(nullable=false) public UUID reservaOriginal;
     @Column(nullable=false) public String clienteRun;
@@ -43,8 +43,8 @@ class Devolucion {
 @Service @Profile("devoluciones")
 class DevolucionService {
  record Solicitud(@NotNull UUID solicitudId,@Min(0) int linea,@Min(1) @Max(100000) int cantidad){}
- record Linea(Long idProducto,String nombre,int precio,int cantidad){}
- record Venta(long id,String solicitud,String estado,long subtotal,long descuento,long envio,long total,String clienteRun,List<Linea> items){}
+ record Linea(Long idProducto,String nombre,BigDecimal precio,int cantidad){}
+ record Venta(long id,String solicitud,String estado,BigDecimal subtotal,long descuento,long envio,BigDecimal total,String clienteRun,List<Linea> items){}
  record Inventario(int cantidad,String tipo,UUID solicitud,UUID referencia){}
  private final Devoluciones devoluciones; private final PrepararDevolucion preparar; private final FinalizarDevolucion finalizar; private final RestClient inventario; private final String clave;
  DevolucionService(Devoluciones devoluciones,PrepararDevolucion preparar,FinalizarDevolucion finalizar,@Value("${hype.inventario-url}") String inventarioUrl,@Value("${hype.clave-interna}") String clave){
@@ -82,17 +82,27 @@ class DevolucionService {
   DevolucionService.Linea l=v.items().get(s.linea()); if(l.idProducto()==null)throw new ResponseStatusException(HttpStatus.CONFLICT,"La línea no corresponde a un producto físico");
   var previas=devoluciones.findByVentaIdAndLineaAndEstadoInOrderById(id,s.linea(),List.of("Pendiente","Confirmada"));int unidades=previas.stream().mapToInt(x->x.cantidad).sum();
   if(unidades+s.cantidad()>l.cantidad())throw new ResponseStatusException(HttpStatus.CONFLICT,"La cantidad supera el saldo devolvible");
-  long netoLinea=netoLinea(v,s.linea());long monto=proporcion(netoLinea,unidades+s.cantidad(),l.cantidad())-proporcion(netoLinea,unidades,l.cantidad());
+  BigDecimal netoLinea=netoLinea(v,s.linea());BigDecimal monto=proporcion(netoLinea,unidades+s.cantidad(),l.cantidad()).subtract(proporcion(netoLinea,unidades,l.cantidad()));
   var d=new Devolucion();d.solicitud=s.solicitudId();d.ventaId=id;d.linea=s.linea();d.cantidad=s.cantidad();d.monto=monto;d.productoId=l.idProducto();d.reservaOriginal=UUID.fromString(v.solicitud());d.clienteRun=v.clienteRun();d.estado="Pendiente";return devoluciones.save(d);
  }
- private long netoLinea(DevolucionService.Venta v,int index){
-  long gross=v.items().stream().mapToLong(i->(long)i.precio()*i.cantidad()).sum();if(gross==0)return 0;
-  long acumulado=0;for(int i=0;i<v.items().size();i++){var l=v.items().get(i);long bruto=(long)l.precio()*l.cantidad();long share;
-   if(i==v.items().size()-1)share=v.descuento()-acumulado;else{share=BigDecimal.valueOf(v.descuento()).multiply(BigDecimal.valueOf(bruto)).divide(BigDecimal.valueOf(gross),0,RoundingMode.DOWN).longValue();acumulado+=share;}
-   if(i==index)return Math.max(0,bruto-share);
-  }return 0;
+ private BigDecimal netoLinea(DevolucionService.Venta venta, int indice) {
+  var brutos = venta.items().stream().map(linea -> linea.precio().multiply(BigDecimal.valueOf(linea.cantidad()))).toList();
+  var total = brutos.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+  if (total.signum() == 0) return BigDecimal.ZERO;
+  var descuento = BigDecimal.valueOf(venta.descuento());
+  var acumulado = BigDecimal.ZERO;
+  for (int i = 0; i <= indice; i++) {
+   var bruto = brutos.get(i);
+   var parte = i == brutos.size() - 1 ? descuento.subtract(acumulado)
+      : descuento.multiply(bruto).divide(total, 2, RoundingMode.DOWN);
+   if (i == indice) return bruto.subtract(parte).max(BigDecimal.ZERO);
+   acumulado = acumulado.add(parte);
+  }
+  throw new IllegalArgumentException("Línea fuera de la boleta");
  }
- private long proporcion(long total,int cantidad,int unidades){return BigDecimal.valueOf(total).multiply(BigDecimal.valueOf(cantidad)).divide(BigDecimal.valueOf(unidades),0,RoundingMode.HALF_UP).longValue();}
+ private BigDecimal proporcion(BigDecimal total, int cantidad, int unidades) {
+  return total.multiply(BigDecimal.valueOf(cantidad)).divide(BigDecimal.valueOf(unidades), 2, RoundingMode.HALF_UP);
+ }
 }
 
 @Service @Profile("devoluciones") class FinalizarDevolucion {

@@ -1,5 +1,7 @@
 package cl.hype.tienda;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 import java.time.*;
 import java.util.*;
@@ -24,9 +26,9 @@ import jakarta.servlet.http.HttpServletRequest;
 @Profile("reportes") interface EventosReporte extends JpaRepository<EventoReporte,Long>{}
 
 @Service @Profile("reportes") class ReporteService {
- record Venta(long id,Instant fecha,String estado,long subtotal,long descuento,long envio,long total){}
- record Devolucion(long id,long ventaId,int linea,int cantidad,long monto,String estado,Instant creada){}
- record Resumen(LocalDate desde,LocalDate hasta,long ventasBrutas,long montosDevueltos,long ventasNetas,long cantidadDescuentos,long ordenesCanceladas){}
+ record Venta(long id,Instant fecha,String estado,BigDecimal subtotal,long descuento,long envio,BigDecimal total){}
+ record Devolucion(long id,long ventaId,int linea,int cantidad,BigDecimal monto,String estado,Instant creada){}
+ record Resumen(LocalDate desde,LocalDate hasta,BigDecimal ventasBrutas,BigDecimal montosDevueltos,BigDecimal ventasNetas,long cantidadDescuentos,long ordenesCanceladas){}
  private final RestClient ventas,devoluciones;
  ReporteService(@Value("${hype.ventas-url}") String vu,@Value("${hype.devoluciones-url}") String du){ventas=RestClient.builder().baseUrl(vu).build();devoluciones=RestClient.builder().baseUrl(du).build();}
  Resumen calcular(LocalDate desde,LocalDate hasta,String bearer){
@@ -37,11 +39,11 @@ import jakarta.servlet.http.HttpServletRequest;
    var zona=ZoneId.of("America/Santiago");var inicio=desde.atStartOfDay(zona).toInstant();var fin=hasta.plusDays(1).atStartOfDay(zona).toInstant();
    var periodo=Arrays.stream(Optional.ofNullable(vs).orElse(new Venta[0])).filter(v->v.fecha()!=null&&!v.fecha().isBefore(inicio)&&v.fecha().isBefore(fin)).toList();
    Set<Long> ids=periodo.stream().filter(v->"Pagada".equals(v.estado())).map(Venta::id).collect(java.util.stream.Collectors.toSet());
-   long bruto=periodo.stream().filter(v->"Pagada".equals(v.estado())).mapToLong(Venta::total).sum();
+   var bruto=periodo.stream().filter(v->"Pagada".equals(v.estado())).map(Venta::total).reduce(BigDecimal.ZERO,BigDecimal::add);
    long descuentos=periodo.stream().filter(v->"Pagada".equals(v.estado())&&v.descuento()>0).count();
    long canceladas=periodo.stream().filter(v->"Cancelada".equals(v.estado())).count();
-   long dev=Arrays.stream(Optional.ofNullable(ds).orElse(new Devolucion[0])).filter(d->"Confirmada".equals(d.estado())&&d.creada()!=null&&!d.creada().isBefore(inicio)&&d.creada().isBefore(fin)).mapToLong(Devolucion::monto).sum();
-   return new Resumen(desde,hasta,bruto,dev,bruto-dev,descuentos,canceladas);
+   var dev=Arrays.stream(Optional.ofNullable(ds).orElse(new Devolucion[0])).filter(d->"Confirmada".equals(d.estado())&&d.creada()!=null&&!d.creada().isBefore(inicio)&&d.creada().isBefore(fin)).map(Devolucion::monto).reduce(BigDecimal.ZERO,BigDecimal::add);
+   return new Resumen(desde,hasta,bruto,dev,bruto.subtract(dev),descuentos,canceladas);
   }catch(org.springframework.web.client.RestClientException e){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Ventas o devoluciones no está disponible",e);}
  }
 }
@@ -52,7 +54,7 @@ import jakarta.servlet.http.HttpServletRequest;
  @GetMapping(value="/csv",produces="text/csv;charset=UTF-8") ResponseEntity<String> csv(@RequestParam LocalDate desde,@RequestParam LocalDate hasta,HttpServletRequest request){
   var r=service.calcular(desde,hasta,request.getHeader(HttpHeaders.AUTHORIZATION));
   String body="desde,hasta,ventas_brutas,montos_devueltos,ventas_netas,cantidad_descuentos,ordenes_canceladas\n"+
-    r.desde()+","+r.hasta()+","+r.ventasBrutas()+","+r.montosDevueltos()+","+r.ventasNetas()+","+r.cantidadDescuentos()+","+r.ordenesCanceladas()+"\n";
+    r.desde()+","+r.hasta()+","+r.ventasBrutas().stripTrailingZeros().toPlainString()+","+r.montosDevueltos().stripTrailingZeros().toPlainString()+","+r.ventasNetas().stripTrailingZeros().toPlainString()+","+r.cantidadDescuentos()+","+r.ordenesCanceladas()+"\n";
   return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=reporte-ventas.csv").contentType(MediaType.parseMediaType("text/csv;charset=UTF-8")).body("\uFEFF"+body);
  }
 }
