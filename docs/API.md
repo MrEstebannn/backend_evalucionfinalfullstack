@@ -50,3 +50,5 @@ Las entradas inválidas devuelven 400. Las rutas protegidas devuelven 401 o 403 
 Regenera los contratos con node docs/exportar-openapi.mjs con los servicios locales activos.
 
 La compra directa de una clase usa POST ventas y requiere una clase de una unidad por orden. Devuelve 201 con boleta pagada si Inscripciones confirma el cupo; una clase llena devuelve 409. La ruta interna de inscripción no se publica en el Gateway.
+
+PATCH ventas/{id} con estado Cancelada libera la inscripción de una compra directa de clase antes de confirmar el cambio. Si Inscripciones está temporalmente indisponible devuelve 503 y permite reintentar. Los precios y montos monetarios de catálogo, boleta y devolución se representan como números con hasta dos decimales. POST sesion/login acepta una clave de 4 a 10 caracteres.

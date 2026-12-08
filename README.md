@@ -99,3 +99,5 @@ En PowerShell, configura las URLs MySQL de Cupones, Despachos, Devoluciones y Re
 
 Para la cifra de la pauta en pantalla, usa `./docs/prueba-oficial.ps1 -SoloPrincipal`. La ruta mixta incluye una segunda compra con cupón y cambia los agregados. Ejecuta `./docs/prueba-oficial.ps1 -SoloPrincipal -Reintentar` tras el reinicio antes de adquirir membresías en la misma fecha.
 La semilla de cupones se ejecuta una vez. Las bajas posteriores se conservan al reiniciar. La compra individual de una clase confirma un cupo antes de emitir la boleta pagada. La suite Maven usa H2 y la comprobación anterior de la entrega incluye MySQL 8.4.13. Consulta el [informe vigente en PDF](docs/APIs%20e%20integraci%C3%B3n.pdf).
+
+El ingreso acepta contraseñas de 4 a 10 caracteres. El lanzador adecúa las claves de las cuentas locales preexistentes cuando coinciden con sus hashes. Las cuentas creadas con claves más largas pueden recibir una nueva contraseña desde administración. Los importes de catálogo, boletas y devoluciones conservan dos decimales. Cancelar la orden de una clase libera su cupo antes de guardar el estado Cancelada.
